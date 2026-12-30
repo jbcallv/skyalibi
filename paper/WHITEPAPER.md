@@ -1,7 +1,7 @@
 # The Weather Alibi: Cross-Carrier Causal Auditing of Airline "Weather" & Unmatched "ATC/NAS" Attribution in U.S. Federal Aviation Filings
 
 **SkyAlibi Research Whitepaper · December 2026**
-**Author:** [jbcallv.com](https://jbcallv.com) · **Data & Full Reproducible Code:** [github.com/jbcallv/skyalibi](https://github.com/jbcallv/skyalibi) · **Compiled PDF:** [paper/skyalibi_paper.pdf](skyalibi_paper.pdf)
+**Author:** Joseph Call ([jbcallv.com](https://jbcallv.com)) · **Code & Data:** [github.com/jbcallv/skyalibi](https://github.com/jbcallv/skyalibi) · **Compiled PDF:** [paper/skyalibi_paper.pdf](skyalibi_paper.pdf)
 
 ---
 
