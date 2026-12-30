@@ -4,6 +4,7 @@ from pathlib import Path
 import polars as pl
 
 from skyalibi.alibi import run_full_alibi_suite
+from skyalibi.bulletproof import run_bulletproofing_suite
 from skyalibi.audit import (
     run_carrier_hub_audit,
     run_multi_year_replication,
@@ -62,6 +63,7 @@ def run_analysis_stage(cfg: StudyConfig) -> Path:
     run_skywest_lax_timeline(cfg)
     alibi_perm = run_full_alibi_suite(cfg)
     placebo_summary["alibi_flyable_permutation"] = alibi_perm
+    placebo_summary["bulletproofing"] = run_bulletproofing_suite(cfg)
     return write_master_digest(cfg, placebo_summary)
 
 
