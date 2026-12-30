@@ -403,7 +403,13 @@ def plot_fig3_skywest_lax_experiment(results_dir: Path, out_dir: Path) -> list[P
 
 def plot_fig4_weather_vs_nas_quadrant(results_dir: Path, out_dir: Path) -> list[Path]:
     wx = pl.read_csv(results_dir / "alibi_weather_gradient_cmh.csv").filter(pl.col("spec") == "tier_1a_marginal_warm_wx_any")
-    unas = pl.read_csv(results_dir / "alibi_pure_unas_cmh.csv").filter(pl.col("spec") == "tier_1a_warm_unas_only")
+    unas_all = pl.read_csv(results_dir / "alibi_pure_unas_cmh.csv")
+    unas = unas_all.filter(pl.col("spec") == "tier_1a_warm_unas_only")
+    gd = unas_all.filter(pl.col("spec") == "flyable_all_unas_gatedel15").sort("excess_estimate", descending=True)
+    od = {
+        r["carrier"]: float(r["excess_estimate"])
+        for r in unas_all.filter(pl.col("spec") == "flyable_all_unas_ontimedep").iter_rows(named=True)
+    }
     df = wx.select(["carrier", "carrier_name", "excess_estimate", "ci_low", "ci_high"]).rename(
         {"excess_estimate": "wx_est", "ci_low": "wx_lo", "ci_high": "wx_hi"}
     ).join(
@@ -413,63 +419,82 @@ def plot_fig4_weather_vs_nas_quadrant(results_dir: Path, out_dir: Path) -> list[
         on="carrier",
     )
 
-    fig = plt.figure(figsize=(11.2, 6.4))
-    ax = fig.add_axes([0.11, 0.13, 0.86, 0.71])
+    fig = plt.figure(figsize=(13.4, 5.95))
+    gs = fig.add_gridspec(1, 2, width_ratios=[1.32, 1.0], left=0.07, right=0.985, top=0.77, bottom=0.13, wspace=0.30)
+    ax = fig.add_subplot(gs[0, 0])
+    ax_dec = fig.add_subplot(gs[0, 1])
+
     ax.set_xlim(-5.2, 14.0)
     ax.set_ylim(-41.0, 56.0)
-
     ax.add_patch(patches.Rectangle((0.0, 0.0), 14.0, 56.0, facecolor=PALETTE["crimson_soft"], alpha=0.26, zorder=0))
     ax.add_patch(patches.Rectangle((-5.2, 0.0), 5.2, 56.0, facecolor=PALETTE["amber_soft"], alpha=0.28, zorder=0))
     ax.add_patch(patches.Rectangle((-5.2, -41.0), 5.2, 41.0, facecolor=PALETTE["teal_soft"], alpha=0.20, zorder=0))
-    ax.axvline(0.0, color=PALETTE["ink"], linewidth=0.95, linestyle="--", zorder=2)
-    ax.axhline(0.0, color=PALETTE["ink"], linewidth=0.95, linestyle="--", zorder=2)
+    ax.axvline(0.0, color=PALETTE["ink"], linewidth=0.9, linestyle="--", zorder=2)
+    ax.axhline(0.0, color=PALETTE["ink"], linewidth=0.9, linestyle="--", zorder=2)
     ax.grid(True, color=PALETTE["grid"], linewidth=0.65, zorder=1)
 
-    q_style = {"fontsize": 8.2, "fontweight": "bold", "alpha": 0.92}
-    ax.text(13.65, 53.5, "DUAL-CHANNEL HIGH\nExcess Extreme Weather + Unmatched NAS", ha="right", va="top", color=PALETTE["crimson"], **q_style)
-    ax.text(-4.95, 53.5, "UNMATCHED-NAS SHIFT ONLY\nLow Weather · High Unmatched NAS", ha="left", va="top", color=PALETTE["amber"], **q_style)
-    ax.text(13.65, -38.5, "EXTREME-WEATHER CHANNEL\nHigh Mild-Weather · Low Unmatched NAS", ha="right", va="bottom", color=PALETTE["navy"], **q_style)
-    ax.text(-4.95, -38.5, "LOW-ATTRIBUTION BENCHMARKS\nBelow Peers on Both Channels", ha="left", va="bottom", color=PALETTE["teal"], **q_style)
+    q_style = {"fontsize": 7.6, "fontweight": "bold", "alpha": 0.92}
+    ax.text(13.65, 53.5, "DUAL-CHANNEL HIGH\nExtreme Weather + Unmatched NAS", ha="right", va="top", color=PALETTE["crimson"], **q_style)
+    ax.text(-4.95, 53.5, "UNMATCHED-NAS ONLY\nLow Weather · High NAS", ha="left", va="top", color=PALETTE["amber"], **q_style)
+    ax.text(13.65, -38.5, "EXTREME-WEATHER ONLY\nHigh Mild-Wx · Low NAS", ha="right", va="bottom", color=PALETTE["navy"], **q_style)
+    ax.text(-4.95, -38.5, "LOW-ATTRIBUTION PEERS\nBelow Rivals on Both", ha="left", va="bottom", color=PALETTE["teal"], **q_style)
 
     label_pos = {
-        "G4": (7.4, 43.2, "right", False),
-        "F9": (4.5, 25.4, "left", False),
-        "NK": (3.3, 15.2, "left", False),
+        "G4": (7.3, 43.2, "right", False),
+        "F9": (4.5, 25.8, "left", False),
+        "NK": (3.3, 14.8, "left", False),
         "AS": (-1.55, 31.5, "right", False),
         "B6": (-1.75, 7.5, "right", False),
-        "AA": (1.85, -5.8, "left", True),
+        "AA": (2.15, -6.2, "left", True),
         "HA": (2.35, -30.7, "left", False),
         "WN": (-2.45, -2.5, "right", True),
-        "UA": (-2.45, -9.8, "right", True),
-        "DL": (-2.45, -17.2, "right", True),
+        "UA": (-2.45, -10.2, "right", True),
+        "DL": (-2.45, -18.2, "right", True),
     }
     for row in df.iter_rows(named=True):
         c = row["carrier"]
         x, y = float(row["wx_est"]), float(row["nas_est"])
         xerr = [[x - float(row["wx_lo"])], [float(row["wx_hi"]) - x]]
         yerr = [[y - float(row["nas_lo"])], [float(row["nas_hi"]) - y]]
-        if x > 0 and y > 0:
-            col = PALETTE["crimson"]
-        elif x <= 0 and y > 0:
-            col = PALETTE["amber"]
-        elif x > 0 and y <= 0:
-            col = PALETTE["navy"]
-        else:
-            col = PALETTE["teal"]
-        ax.errorbar(x, y, xerr=xerr, yerr=yerr, fmt="o", color=col, markersize=7.0, elinewidth=1.35, capsize=2.4, zorder=5)
+        col = PALETTE["crimson"] if (x > 0 and y > 0) else PALETTE["amber"] if (x <= 0 and y > 0) else PALETTE["navy"] if (x > 0 and y <= 0) else PALETTE["teal"]
+        ax.errorbar(x, y, xerr=xerr, yerr=yerr, fmt="o", color=col, markersize=6.6, elinewidth=1.3, capsize=2.2, zorder=5)
         lx, ly, ha, use_arrow = label_pos[c]
-        lbl = f"{row['carrier_name']} ({c})"
         arrow = {"arrowstyle": "-", "color": PALETTE["muted"], "lw": 0.75} if use_arrow else None
-        ax.annotate(lbl, (x, y), xytext=(lx, ly), ha=ha, va="center", fontsize=8.6, fontweight="bold", color=PALETTE["ink"], arrowprops=arrow, zorder=6)
+        ax.annotate(f"{row['carrier_name']} ({c})", (x, y), xytext=(lx, ly), ha=ha, va="center", fontsize=8.0, fontweight="bold", color=PALETTE["ink"], arrowprops=arrow, zorder=6)
 
-    ax.set_xlabel("Orthogonal Axis 1: Matched Warm-Marginal Extreme Weather Excess per 1,000 Flights (95% CI)")
-    ax.set_ylabel("Pure Unmatched-NAS Excess per 1,000 Flights\n(Zero FAA Hold · Excludes Extreme Weather, 95% CI)")
+    ax.set_xlabel("Warm Mild-Weather Extreme Weather Excess / 1k (95% CI)")
+    ax.set_ylabel("Pure Unmatched-NAS Excess / 1k\n(Zero FAA Hold · Excludes Weather, 95% CI)")
+    ax.set_title("A. Orthogonal 2D Quadrant: Extreme Weather vs. Pure Unmatched NAS", loc="left", pad=22)
+
+    y_pos = np.arange(gd.height)
+    gd_carriers = gd["carrier"].to_list()
+    gd_names = [f"{CARRIER_NAMES.get(c, c)} ({c})" for c in gd_carriers]
+    gd_vals = gd["excess_estimate"].to_numpy()
+    gd_lo = gd_vals - gd["ci_low"].to_numpy()
+    gd_hi = gd["ci_high"].to_numpy() - gd_vals
+    od_vals = np.array([od[c] for c in gd_carriers])
+    h = 0.36
+    ax_dec.axvline(0.0, color=PALETTE["ink"], linewidth=0.85, linestyle="--", zorder=2)
+    for i in range(gd.height):
+        if i % 2 == 1:
+            ax_dec.axhspan(i - 0.48, i + 0.48, color=PALETTE["bg_band"], zorder=0)
+    ax_dec.barh(y_pos - h / 2, gd_vals, height=h, xerr=[gd_lo, gd_hi], color=PALETTE["crimson"], alpha=0.90, capsize=2.2, label="Gate-Delayed ≥15m (Zero FAA Hold)", zorder=4)
+    ax_dec.barh(y_pos + h / 2, od_vals, height=h, color=PALETTE["slate"], alpha=0.55, label="On-Time Gate Dep (Block Overrun)", zorder=3)
+    ax_dec.set_yticks(y_pos)
+    ax_dec.set_yticklabels(gd_names)
+    ax_dec.invert_yaxis()
+    ax_dec.set_xlim(-24, 26)
+    ax_dec.set_xlabel("Matched Excess Unmatched-NAS per 1,000 Flyable Flights")
+    ax_dec.set_title("B. Mechanism Split: Gate-Delayed vs. Block Overrun", loc="left", pad=22)
+    ax_dec.grid(axis="x", color=PALETTE["grid"], linewidth=0.7)
+    ax_dec.legend(loc="lower left", bbox_to_anchor=(-0.02, 1.01), ncol=2, frameon=False, fontsize=7.6, handletextpad=0.35, columnspacing=0.9)
+
     add_editorial_chrome(
         fig,
         HeaderSpec(
-            title="Figure 4. Two Distinct Non-Controllable Loopholes: Extreme Weather vs. Unmatched NAS/ATC",
-            subtitle="Orthogonal CMH excess rates on warm mild-weather flights with zero FAA ground stops or delay programs (2.18M matched flights; 3-day cluster bootstrap 95% CIs).",
-            source="Source: SkyAlibi orthogonal CMH audit (alibi_weather_gradient_cmh.csv & alibi_pure_unas_cmh.csv). Pure Unmatched NAS excludes Extreme Weather to prevent double-counting.",
+            title="Figure 4. The 110k/yr Unmatched ATC/NAS Loophole: Carrier Channels & Gate-Delay Decomposition",
+            subtitle="Pure Unmatched NAS (zero FAA hold) is 8–10× larger than Extreme Weather (A). Splitting Gate-Delayed (dep_delay ≥15m) from On-Time-Departure overruns isolates true gate-level NAS excess led by Allegiant, Spirit, and Alaska (B).",
+            source="Source: SkyAlibi orthogonal CMH audit (alibi_weather_gradient_cmh.csv & alibi_pure_unas_cmh.csv; 3-day block bootstrap 95% CIs). Alaska non-SEA/PDX routes: +26.2/1k.",
         ),
     )
     return save_dual_figure(fig, out_dir, "fig4_weather_vs_nas_quadrant")

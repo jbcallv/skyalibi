@@ -281,8 +281,83 @@ def compute_pure_unmatched_nas_cmh(flights_path: Path, cfg: StudyConfig) -> pl.D
             1000.0,
             "cmh",
         ),
+        MatchSpec(
+            "flyable_all_unas_gatedel15",
+            "((y_wx_plus_unas AND NOT y_wx_any) AND COALESCE(dep_delay, 0) >= 15)",
+            ALL_FLYABLE_SQL,
+            "dep_block_2h",
+            1000.0,
+            "cmh",
+        ),
+        MatchSpec(
+            "flyable_all_unas_ontimedep",
+            "((y_wx_plus_unas AND NOT y_wx_any) AND COALESCE(dep_delay, 0) < 15)",
+            ALL_FLYABLE_SQL,
+            "dep_block_2h",
+            1000.0,
+            "cmh",
+        ),
+        MatchSpec(
+            "flyable_all_unas_60m",
+            "((y_wx_plus_unas AND NOT y_wx_any) AND COALESCE(arr_delay, 0) >= 60)",
+            ALL_FLYABLE_SQL,
+            "dep_block_2h",
+            1000.0,
+            "cmh",
+        ),
+        MatchSpec(
+            "flyable_unas_non_sea_pdx",
+            "(y_wx_plus_unas AND NOT y_wx_any)",
+            f"{ALL_FLYABLE_SQL} AND origin NOT IN ('SEA', 'PDX') AND dest NOT IN ('SEA', 'PDX')",
+            "dep_block_2h",
+            1000.0,
+            "cmh",
+        ),
     ]
     return pl.concat([estimate_matched_spec(flights_path, s, boot) for s in specs], how="vertical")
+
+
+def compute_nas_mechanism_summary(flights_path: Path) -> pl.DataFrame:
+    con = duckdb.connect()
+    query = f"""
+        WITH b AS (
+            SELECT
+                marketing_carrier AS carrier,
+                year,
+                dep_delay,
+                arr_delay,
+                (arr_delay - dep_delay) AS block_overrun,
+                CAST((NOT cancelled AND COALESCE(dep_delay, 0) < 15 AND COALESCE(arr_delay, 0) >= 15) AS BIGINT) AS is_od_late,
+                CAST(((y_wx_plus_unas AND NOT y_wx_any) AND COALESCE(dep_delay, 0) < 15) AS BIGINT) AS is_od_unas,
+                CAST((NOT cancelled AND COALESCE(dep_delay, 0) >= 15 AND COALESCE(arr_delay, 0) >= 15) AS BIGINT) AS is_gd_late,
+                CAST(((y_wx_plus_unas AND NOT y_wx_any) AND COALESCE(dep_delay, 0) >= 15) AS BIGINT) AS is_gd_unas,
+                CAST((y_wx_plus_unas AND NOT y_wx_any) AS BIGINT) AS is_pure_unas
+            FROM read_parquet('{flights_path}')
+            WHERE {ALL_FLYABLE_SQL}
+        )
+        SELECT
+            carrier,
+            CAST(COUNT(*) AS BIGINT) AS flyable_flights,
+            CAST(SUM(is_pure_unas) AS BIGINT) AS pure_unas_68m,
+            CAST(SUM(CASE WHEN year = 2025 THEN is_pure_unas ELSE 0 END) AS BIGINT) AS pure_unas_2025,
+            CAST(SUM(is_gd_unas) AS BIGINT) AS gatedel_unas_68m,
+            CAST(SUM(CASE WHEN year = 2025 THEN is_gd_unas ELSE 0 END) AS BIGINT) AS gatedel_unas_2025,
+            1000.0 * SUM(is_od_unas) / GREATEST(1, COUNT(*)) AS ontimedep_unas_1k,
+            100.0 * SUM(is_od_unas) / GREATEST(1, SUM(is_od_late)) AS pct_ontimedep_coded_nas,
+            1000.0 * SUM(is_gd_unas) / GREATEST(1, COUNT(*)) AS gatedel_unas_1k,
+            100.0 * SUM(is_gd_unas) / GREATEST(1, SUM(is_gd_late)) AS pct_gatedel_coded_nas,
+            AVG(CASE WHEN is_gd_unas = 1 THEN dep_delay END) AS mean_dep_delay_on_gd_unas,
+            AVG(CASE WHEN is_gd_unas = 1 THEN block_overrun END) AS mean_overrun_on_gd_unas,
+            AVG(block_overrun) AS all_flights_mean_overrun_min
+        FROM b
+        GROUP BY carrier
+        ORDER BY pct_gatedel_coded_nas DESC
+    """
+    df = con.execute(query).pl()
+    con.close()
+    return df.with_columns(
+        pl.Series("carrier_name", [CARRIER_NAMES.get(c, c) for c in df["carrier"].to_list()])
+    )
 
 
 def compute_skywest_lax_cis(flights_path: Path) -> pl.DataFrame:
@@ -464,69 +539,43 @@ def compute_scale_lower_bounds(flights_path: Path, results_dir: Path) -> pl.Data
     ).pl()
     con.close()
     cmh = pl.read_csv(results_dir / "alibi_weather_gradient_cmh.csv")
+    unas = pl.read_csv(results_dir / "alibi_pure_unas_cmh.csv")
     comp = pl.read_csv(results_dir / "alibi_competitor_flew_by_carrier.csv")
     fly_wx = cmh.filter(pl.col("spec") == "flyable_all_wx_any").join(car_stats, on="carrier")
     fly_unas = cmh.filter(pl.col("spec") == "flyable_all_wx_plus_unas").join(car_stats, on="carrier")
+    pure_unas = unas.filter(pl.col("spec") == "flyable_all_unas_only").join(car_stats, on="carrier")
+    gd_unas = unas.filter(pl.col("spec") == "flyable_all_unas_gatedel15").join(car_stats, on="carrier")
     comp_j = comp.join(car_stats, on="carrier")
     rows = []
-    for row in fly_wx.filter(pl.col("excess_estimate") > 0).iter_rows(named=True):
-        m_n = float(row["matched_flights"])
-        t_n = float(row["total_flyable_top60_flights"])
-        pax = float(row["avg_pax_per_flight"])
-        est = max(0.0, float(row["excess_estimate"]))
-        lo = max(0.0, float(row["ci_low"]))
-        hi = max(0.0, float(row["ci_high"]))
-        rows.append(
-            {
-                "scope": "matched_positive_excess_wx_only",
-                "carrier": row["carrier"],
-                "carrier_name": row["carrier_name"],
-                "base_flights": int(m_n),
-                "avg_pax_per_flight": pax,
-                "excess_flights": est * m_n / 1000.0,
-                "excess_flights_ci_low": lo * m_n / 1000.0,
-                "excess_flights_ci_high": hi * m_n / 1000.0,
-                "est_passengers": (est * m_n / 1000.0) * pax,
-                "est_passengers_ci_low": (lo * m_n / 1000.0) * pax,
-                "est_passengers_ci_high": (hi * m_n / 1000.0) * pax,
-            }
-        )
-        rows.append(
-            {
-                "scope": "top60_network_projected_wx_only",
-                "carrier": row["carrier"],
-                "carrier_name": row["carrier_name"],
-                "base_flights": int(t_n),
-                "avg_pax_per_flight": pax,
-                "excess_flights": est * t_n / 1000.0,
-                "excess_flights_ci_low": lo * t_n / 1000.0,
-                "excess_flights_ci_high": hi * t_n / 1000.0,
-                "est_passengers": (est * t_n / 1000.0) * pax,
-                "est_passengers_ci_low": (lo * t_n / 1000.0) * pax,
-                "est_passengers_ci_high": (hi * t_n / 1000.0) * pax,
-            }
-        )
-    for row in fly_unas.filter(pl.col("excess_estimate") > 0).iter_rows(named=True):
-        m_n = float(row["matched_flights"])
-        pax = float(row["avg_pax_per_flight"])
-        est = max(0.0, float(row["excess_estimate"]))
-        lo = max(0.0, float(row["ci_low"]))
-        hi = max(0.0, float(row["ci_high"]))
-        rows.append(
-            {
-                "scope": "matched_positive_excess_wx_plus_unas",
-                "carrier": row["carrier"],
-                "carrier_name": row["carrier_name"],
-                "base_flights": int(m_n),
-                "avg_pax_per_flight": pax,
-                "excess_flights": est * m_n / 1000.0,
-                "excess_flights_ci_low": lo * m_n / 1000.0,
-                "excess_flights_ci_high": hi * m_n / 1000.0,
-                "est_passengers": (est * m_n / 1000.0) * pax,
-                "est_passengers_ci_low": (lo * m_n / 1000.0) * pax,
-                "est_passengers_ci_high": (hi * m_n / 1000.0) * pax,
-            }
-        )
+    for scope, df, use_total in [
+        ("matched_positive_excess_wx_only", fly_wx, False),
+        ("top60_network_projected_wx_only", fly_wx, True),
+        ("matched_positive_excess_wx_plus_unas", fly_unas, False),
+        ("top60_network_projected_pure_unas", pure_unas, True),
+        ("matched_positive_excess_unas_gatedel15", gd_unas, False),
+        ("top60_network_projected_unas_gatedel15", gd_unas, True),
+    ]:
+        for row in df.filter(pl.col("excess_estimate") > 0).iter_rows(named=True):
+            base_n = float(row["total_flyable_top60_flights"] if use_total else row["matched_flights"])
+            pax = float(row["avg_pax_per_flight"])
+            est = max(0.0, float(row["excess_estimate"]))
+            lo = max(0.0, float(row["ci_low"]))
+            hi = max(0.0, float(row["ci_high"]))
+            rows.append(
+                {
+                    "scope": scope,
+                    "carrier": row["carrier"],
+                    "carrier_name": row["carrier_name"],
+                    "base_flights": int(base_n),
+                    "avg_pax_per_flight": pax,
+                    "excess_flights": est * base_n / 1000.0,
+                    "excess_flights_ci_low": lo * base_n / 1000.0,
+                    "excess_flights_ci_high": hi * base_n / 1000.0,
+                    "est_passengers": (est * base_n / 1000.0) * pax,
+                    "est_passengers_ci_low": (lo * base_n / 1000.0) * pax,
+                    "est_passengers_ci_high": (hi * base_n / 1000.0) * pax,
+                }
+            )
     for row in comp_j.iter_rows(named=True):
         ev = float(row["wx_while_all_rivals_clean"])
         pax = float(row["avg_pax_per_flight"])
@@ -558,7 +607,12 @@ def compute_scale_lower_bounds(flights_path: Path, results_dir: Path) -> pl.Data
         pl.col("est_passengers_ci_low").sum().alias("est_passengers_ci_low"),
         pl.col("est_passengers_ci_high").sum().alias("est_passengers_ci_high"),
     )
-    return pl.concat([detail, totals], how="vertical").sort(["scope", "excess_flights"], descending=[False, True])
+    yrs = 68.0 / 12.0
+    combined = pl.concat([detail, totals], how="vertical").with_columns(
+        (pl.col("excess_flights") / yrs).alias("annual_excess_flights"),
+        (pl.col("est_passengers") / yrs).alias("annual_est_passengers"),
+    )
+    return combined.sort(["scope", "excess_flights"], descending=[False, True])
 
 
 def run_bulletproofing_suite(cfg: StudyConfig) -> dict:
@@ -566,18 +620,21 @@ def run_bulletproofing_suite(cfg: StudyConfig) -> dict:
     res_dir = cfg.paths.results_dir
     rival_tier, rival_car = compute_rival_count_sensitivity(flights_path)
     unas_cmh = compute_pure_unmatched_nas_cmh(flights_path, cfg)
+    unas_cmh.write_csv(res_dir / "alibi_pure_unas_cmh.csv")
+    nas_mech = compute_nas_mechanism_summary(flights_path)
     sky_ci = compute_skywest_lax_cis(flights_path)
     pol_ci = compute_policy_shift_cis(flights_path, cfg)
     scale_df = compute_scale_lower_bounds(flights_path, res_dir)
     rival_tier.write_csv(res_dir / "alibi_rival_count_sensitivity.csv")
     rival_car.write_csv(res_dir / "alibi_rival_count_by_carrier.csv")
-    unas_cmh.write_csv(res_dir / "alibi_pure_unas_cmh.csv")
+    nas_mech.write_csv(res_dir / "alibi_nas_mechanism_decomp.csv")
     sky_ci.write_csv(res_dir / "skywest_lax_ci.csv")
     pol_ci.write_csv(res_dir / "alibi_policy_shift_ci.csv")
     scale_df.write_csv(res_dir / "alibi_scale_lower_bound.csv")
     return {
         "rival_count_rows": rival_tier.height,
         "unas_only_rows": unas_cmh.height,
+        "nas_mech_rows": nas_mech.height,
         "skywest_ci_rows": sky_ci.height,
         "policy_shift_ci_rows": pol_ci.height,
         "scale_rows": scale_df.height,
