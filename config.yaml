@@ -1,0 +1,123 @@
+seed: 20261229
+
+paths:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  results_dir: results
+
+window:
+  study_months:
+    - [2019, 1]
+    - [2019, 2]
+    - [2019, 3]
+    - [2019, 4]
+    - [2019, 5]
+    - [2019, 6]
+    - [2019, 7]
+    - [2019, 8]
+    - [2019, 9]
+    - [2019, 10]
+    - [2019, 11]
+    - [2019, 12]
+    - [2021, 5]
+    - [2021, 6]
+    - [2021, 7]
+    - [2021, 8]
+    - [2021, 9]
+    - [2021, 10]
+    - [2021, 11]
+    - [2021, 12]
+    - [2022, 1]
+    - [2022, 2]
+    - [2022, 3]
+    - [2022, 4]
+    - [2022, 5]
+    - [2022, 6]
+    - [2022, 7]
+    - [2022, 8]
+    - [2022, 9]
+    - [2022, 10]
+    - [2022, 11]
+    - [2022, 12]
+    - [2023, 1]
+    - [2023, 2]
+    - [2023, 3]
+    - [2023, 4]
+    - [2023, 5]
+    - [2023, 6]
+    - [2023, 7]
+    - [2023, 8]
+    - [2023, 9]
+    - [2023, 10]
+    - [2023, 11]
+    - [2023, 12]
+    - [2024, 1]
+    - [2024, 2]
+    - [2024, 3]
+    - [2024, 4]
+    - [2024, 5]
+    - [2024, 6]
+    - [2024, 7]
+    - [2024, 8]
+    - [2024, 9]
+    - [2024, 10]
+    - [2024, 11]
+    - [2024, 12]
+    - [2025, 1]
+    - [2025, 2]
+    - [2025, 3]
+    - [2025, 4]
+    - [2025, 5]
+    - [2025, 6]
+    - [2025, 7]
+    - [2025, 8]
+    - [2025, 9]
+    - [2025, 10]
+    - [2025, 11]
+    - [2025, 12]
+  excluded_dates:
+    - "2025-08-24"
+    - "2025-08-25"
+  policy_shock_date: "2022-09-02"
+
+endpoints:
+  bts_marketing_url: "https://transtats.bts.gov/PREZIP/On_Time_Marketing_Carrier_On_Time_Performance_Beginning_January_2018_{year}_{month}.zip"
+  iem_asos_url: "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py"
+  faa_gdp_url: "https://zenodo.org/api/records/25771332/files/faa_ground_stops_and_ground_delay_programs_2000_2026.csv/content"
+  iem_sigmet_url: "https://mesonet.agron.iastate.edu/cgi-bin/request/gis/sigmets.py"
+  faa_registry_url: "https://registry.faa.gov/database/ReleasableAircraft.zip"
+  ourairports_url: "https://davidmegginson.github.io/ourairports-data/airports.csv"
+
+thresholds:
+  metar_window_minutes: 60
+  forecast_buffer_hours: 6
+  faa_pre_buffer_minutes: 120
+  faa_post_buffer_minutes: 60
+  sigmet_buffer_nm: 50.0
+  sigmet_wide_buffer_nm: 100.0
+  min_visibility_sm: 5.0
+  min_ceiling_ft: 3000.0
+  max_wind_kt: 20.0
+  max_gust_kt: 28.0
+  max_precip_in: 0.05
+  min_dry_temp_f: 36.0
+  frost_temp_upper_f: 40.0
+  frost_dewpoint_spread_f: 4.0
+  delay_threshold_min: 15.0
+  prior_leg_max_delay_min: 15.0
+  first_wave_start_hour: 5
+  first_wave_end_hour: 8.5
+  first_wave_overnight_gap_hours: 6.0
+  cell_time_block_hours: 2
+  min_carriers_per_cell: 2
+
+inference:
+  bootstrap_reps: 1000
+  permutation_reps: 500
+  severe_placebo_days: 100
+  alpha: 0.05
+
+download:
+  max_workers: 4
+  timeout_seconds: 120
+  max_retries: 3
