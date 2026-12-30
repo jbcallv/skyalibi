@@ -21,7 +21,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 def collect_python_files() -> list[Path]:
     src_files = sorted((PROJECT_ROOT / "src" / "skyalibi").glob("*.py"))
-    return src_files + [PROJECT_ROOT / "run_all.py"]
+    return src_files + [PROJECT_ROOT / "run_all.py", PROJECT_ROOT / "check_airline.py"]
 
 
 def test_zero_code_comments_policy() -> None:

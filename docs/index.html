@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkyAlibi — Check Your Airline's Weather Alibi</title>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --border: #334155;
+    --text: #f8fafc; --muted: #94a3b8;
+    --red: #ef4444; --amber: #f59e0b; --teal: #14b8a6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 32px 20px 64px; }
+  .badge {
+    display: inline-block; padding: 4px 12px; border-radius: 999px;
+    background: rgba(245,158,11,0.15); color: var(--amber);
+    font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  h1 { font-size: clamp(28px, 5vw, 44px); margin: 12px 0 10px; line-height: 1.15; }
+  .sub { color: var(--muted); font-size: 17px; max-width: 720px; margin-bottom: 28px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 30px; }
+  .stat { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+  .stat-num { font-size: 32px; font-weight: 800; color: var(--amber); }
+  .stat-lbl { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; margin-bottom: 22px; }
+  .panel h2 { margin: 0 0 6px; font-size: 21px; }
+  .panel p.desc { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+  select, button {
+    background: #0f172a; color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 14px; font-size: 15px; cursor: pointer;
+  }
+  select:focus { outline: 2px solid var(--teal); }
+  .scorecard { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-top: 14px; }
+  .metric { background: #0f172a; border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+  .metric .v { font-size: 24px; font-weight: 800; }
+  .metric .k { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .bad { color: var(--red); }
+  .good { color: var(--teal); }
+  .neutral { color: var(--amber); }
+  .bar-row { display: grid; grid-template-columns: 125px 1fr 64px; align-items: center; gap: 12px; margin: 9px 0; font-size: 14px; }
+  .bar-track { background: #0f172a; height: 22px; border-radius: 6px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 6px; transition: width 0.35s ease; }
+  .links { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 12px; }
+  .links a {
+    text-decoration: none; color: var(--bg); background: var(--teal);
+    padding: 10px 16px; border-radius: 10px; font-weight: 700; font-size: 14px;
+  }
+  .links a.sec { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  .note { color: var(--muted); font-size: 12.5px; margin-top: 24px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="badge">SkyAlibi · 100% Open Federal Data</span>
+  <h1>Did Your Airline Really Have Bad Weather?</h1>
+  <p class="sub">
+    We checked <strong>26.35 million U.S. flights</strong> (2019–2025) and compared airlines flying the
+    <strong>exact same route, same 2-hour window, and same plane class</strong>. Pick your airline or home airport below.
+  </p>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-num" id="stat-warm">74.2%</div>
+      <div class="stat-lbl">of "weather" delays on normal cloudy/breezy days happened while every rival took off cleanly</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num" id="stat-clear">88.9%</div>
+      <div class="stat-lbl">of cloudless-sky "weather" delays happened while every rival flew with zero weather issues</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">8 of 10</div>
+      <div class="stat-lbl">major airlines shifted 3h+ delays into "Weather" after the Sept 2022 DOT meal/hotel rule</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>1. Check Any Airline's Weather Alibi Scorecard</h2>
+    <p class="desc">Compare how often an airline blamed weather while competing airlines on the exact same route flew cleanly.</p>
+    <div class="controls">
+      <select id="carrier-select"></select>
+    </div>
+    <div id="carrier-verdict" style="font-size:15px;margin-bottom:10px;"></div>
+    <div class="scorecard" id="carrier-cards"></div>
+  </div>
+
+  <div class="panel">
+    <h2>2. Full Airline Leaderboard (Flyable Weather)</h2>
+    <p class="desc">Switch between Lone Weather Blamer rate, Post-2022 Payout Rule shift, and Unmatched Air Traffic Control (NAS) claims.</p>
+    <div class="controls">
+      <select id="metric-select">
+        <option value="lone_rate">Lone "Weather" Rate (All Rivals Flew Clean, per 1,000 flights)</option>
+        <option value="policy_wx_shift_pp">Shift Into "Weather" After 2022 Payout Rule (3h+ delays, % pts)</option>
+        <option value="unmatched_nas_excess">Extra "Air Traffic Control (NAS)" Claims With Zero FAA Hold (/1k)</option>
+      </select>
+    </div>
+    <div id="leaderboard"></div>
+  </div>
+
+  <div class="panel">
+    <h2>3. Check Your Home Airport</h2>
+    <p class="desc">See which airlines blamed weather most often on clear skies out of your airport compared to rivals on the same routes.</p>
+    <div class="controls">
+      <select id="airport-select"></select>
+    </div>
+    <div id="airport-bars"></div>
+  </div>
+
+  <div class="links">
+    <a href="https://github.com/jbcallv/skyalibi">Explore Code & Raw Data on GitHub</a>
+    <a class="sec" href="https://github.com/jbcallv/skyalibi/blob/main/paper/skyalibi_paper.pdf">Read 7-Page Research Paper (PDF)</a>
+    <a class="sec" href="https://github.com/jbcallv/skyalibi/blob/main/paper/WHITEPAPER.md">Read Plain-English Whitepaper</a>
+  </div>
+  <p class="note">
+    Sources: U.S. DOT BTS Marketing Carrier On-Time Performance, NOAA/IEM ASOS/METAR, AWC Convective SIGMETs, FAA ATCSCC GS/GDP Archive, and FAA Aircraft Registry.
+    Measures statistically anomalous excess attribution vs. matched competitors (500-run permutation false-alarm rate: 4.80%); does not prove individual dispatcher intent.
+  </p>
+</div>
+<script>
+const DATA = {"headline": {"total_flights": 26354274, "pct_warm_rivals_clean": 74.2, "pct_clear_rivals_clean": 88.9}, "carriers": [{"code": "G4", "name": "Allegiant", "matched_flights": 4172, "lone_events": 39, "lone_rate": 9.35, "pct_lone": 97.5, "marginal_excess": 7.83, "marginal_rate": 12.99, "rival_rate": 5.37, "first_wave_excess": -2.08, "unmatched_nas_excess": 36.7, "policy_pre_wx_pct": 7.6, "policy_post_wx_pct": 15.8, "policy_wx_shift_pp": 8.2, "policy_car_shift_pp": -20.3}, {"code": "F9", "name": "Frontier", "matched_flights": 192981, "lone_events": 1079, "lone_rate": 5.59, "pct_lone": 76.3, "marginal_excess": 4.05, "marginal_rate": 9.36, "rival_rate": 5.22, "first_wave_excess": 0.03, "unmatched_nas_excess": 24.1, "policy_pre_wx_pct": 17.4, "policy_post_wx_pct": 26.4, "policy_wx_shift_pp": 9.1, "policy_car_shift_pp": -11.4}, {"code": "NK", "name": "Spirit", "matched_flights": 276848, "lone_events": 1521, "lone_rate": 5.49, "pct_lone": 75.1, "marginal_excess": 3.08, "marginal_rate": 8.72, "rival_rate": 5.57, "first_wave_excess": 4.0, "unmatched_nas_excess": 22.9, "policy_pre_wx_pct": 22.1, "policy_post_wx_pct": 43.2, "policy_wx_shift_pp": 21.1, "policy_car_shift_pp": -26.4}, {"code": "AA", "name": "American", "matched_flights": 695966, "lone_events": 2294, "lone_rate": 3.3, "pct_lone": 77.0, "marginal_excess": 1.18, "marginal_rate": 5.07, "rival_rate": 3.82, "first_wave_excess": 1.63, "unmatched_nas_excess": -0.1, "policy_pre_wx_pct": 22.7, "policy_post_wx_pct": 27.5, "policy_wx_shift_pp": 4.8, "policy_car_shift_pp": -17.4}, {"code": "B6", "name": "JetBlue", "matched_flights": 212124, "lone_events": 478, "lone_rate": 2.25, "pct_lone": 60.7, "marginal_excess": -0.84, "marginal_rate": 4.09, "rival_rate": 4.9, "first_wave_excess": -0.12, "unmatched_nas_excess": 6.2, "policy_pre_wx_pct": 13.2, "policy_post_wx_pct": 16.0, "policy_wx_shift_pp": 2.8, "policy_car_shift_pp": -15.2}, {"code": "UA", "name": "United", "matched_flights": 623367, "lone_events": 1301, "lone_rate": 2.09, "pct_lone": 69.4, "marginal_excess": -1.21, "marginal_rate": 3.58, "rival_rate": 4.7, "first_wave_excess": -1.81, "unmatched_nas_excess": -7.2, "policy_pre_wx_pct": 24.3, "policy_post_wx_pct": 15.5, "policy_wx_shift_pp": -8.8, "policy_car_shift_pp": 3.7}, {"code": "DL", "name": "Delta", "matched_flights": 903304, "lone_events": 1883, "lone_rate": 2.08, "pct_lone": 74.8, "marginal_excess": -1.15, "marginal_rate": 2.89, "rival_rate": 4.01, "first_wave_excess": -0.49, "unmatched_nas_excess": -10.4, "policy_pre_wx_pct": 8.0, "policy_post_wx_pct": 14.0, "policy_wx_shift_pp": 5.9, "policy_car_shift_pp": -6.7}, {"code": "WN", "name": "Southwest", "matched_flights": 730512, "lone_events": 1469, "lone_rate": 2.01, "pct_lone": 69.5, "marginal_excess": -0.65, "marginal_rate": 3.37, "rival_rate": 3.98, "first_wave_excess": -0.85, "unmatched_nas_excess": -6.4, "policy_pre_wx_pct": 31.2, "policy_post_wx_pct": 25.2, "policy_wx_shift_pp": -6.0, "policy_car_shift_pp": 0.9}, {"code": "HA", "name": "Hawaiian", "matched_flights": 68614, "lone_events": 106, "lone_rate": 1.54, "pct_lone": 93.0, "marginal_excess": 1.17, "marginal_rate": 1.85, "rival_rate": 0.84, "first_wave_excess": 2.39, "unmatched_nas_excess": -23.0, "policy_pre_wx_pct": 0.9, "policy_post_wx_pct": 3.9, "policy_wx_shift_pp": 3.0, "policy_car_shift_pp": -3.9}, {"code": "AS", "name": "Alaska", "matched_flights": 251530, "lone_events": 347, "lone_rate": 1.38, "pct_lone": 89.0, "marginal_excess": -0.84, "marginal_rate": 1.53, "rival_rate": 2.36, "first_wave_excess": -0.67, "unmatched_nas_excess": 27.1, "policy_pre_wx_pct": 3.1, "policy_post_wx_pct": 9.3, "policy_wx_shift_pp": 6.2, "policy_car_shift_pp": -12.1}], "airports": {"ANC": [{"code": "AS", "name": "Alaska", "flights": 2906, "events": 3, "excess": 1.01, "eb_excess": 0.81}, {"code": "DL", "name": "Delta", "flights": 1905, "events": 0, "excess": -1.07, "eb_excess": -0.83}], "ATL": [{"code": "F9", "name": "Frontier", "flights": 6007, "events": 27, "excess": 3.31, "eb_excess": 1.5}, {"code": "AA", "name": "American", "flights": 6355, "events": 13, "excess": 1.77, "eb_excess": 1.34}, {"code": "NK", "name": "Spirit", "flights": 7482, "events": 24, "excess": 1.57, "eb_excess": 1.0}, {"code": "WN", "name": "Southwest", "flights": 28091, "events": 36, "excess": 0.53, "eb_excess": 0.51}, {"code": "UA", "name": "United", "flights": 4845, "events": 5, "excess": 0.19, "eb_excess": 0.16}, {"code": "B6", "name": "JetBlue", "flights": 2223, "events": 2, "excess": -0.79, "eb_excess": -0.49}, {"code": "DL", "name": "Delta", "flights": 53054, "events": 36, "excess": -1.26, "eb_excess": -1.19}], "AUS": [{"code": "DL", "name": "Delta", "flights": 2217, "events": 2, "excess": 1.05, "eb_excess": 0.75}, {"code": "UA", "name": "United", "flights": 1677, "events": 1, "excess": -0.58, "eb_excess": -0.34}, {"code": "WN", "name": "Southwest", "flights": 4182, "events": 4, "excess": -0.86, "eb_excess": -0.6}, {"code": "AA", "name": "American", "flights": 2278, "events": 2, "excess": -1.69, "eb_excess": -0.87}], "BNA": [{"code": "DL", "name": "Delta", "flights": 3816, "events": 3, "excess": 0.09, "eb_excess": 0.07}, {"code": "AA", "name": "American", "flights": 3605, "events": 4, "excess": -0.55, "eb_excess": -0.37}, {"code": "UA", "name": "United", "flights": 1942, "events": 2, "excess": -0.86, "eb_excess": -0.49}, {"code": "WN", "name": "Southwest", "flights": 5073, "events": 3, "excess": -0.77, "eb_excess": -0.62}], "BOS": [{"code": "NK", "name": "Spirit", "flights": 1455, "events": 5, "excess": 2.75, "eb_excess": 0.93}, {"code": "AA", "name": "American", "flights": 9529, "events": 18, "excess": 0.49, "eb_excess": 0.39}, {"code": "DL", "name": "Delta", "flights": 12248, "events": 16, "excess": 0.36, "eb_excess": 0.32}, {"code": "WN", "name": "Southwest", "flights": 1116, "events": 3, "excess": -0.92, "eb_excess": -0.17}, {"code": "B6", "name": "JetBlue", "flights": 13499, "events": 15, "excess": -0.58, "eb_excess": -0.5}, {"code": "UA", "name": "United", "flights": 2525, "events": 2, "excess": -2.62, "eb_excess": -1.21}], "BUR": [{"code": "NK", "name": "Spirit", "flights": 1867, "events": 8, "excess": 4.46, "eb_excess": 1.58}, {"code": "WN", "name": "Southwest", "flights": 3545, "events": 2, "excess": -2.06, "eb_excess": -1.1}], "BWI": [{"code": "NK", "name": "Spirit", "flights": 2417, "events": 7, "excess": 1.07, "eb_excess": 0.43}, {"code": "AA", "name": "American", "flights": 1210, "events": 3, "excess": 0.83, "eb_excess": 0.33}, {"code": "WN", "name": "Southwest", "flights": 6408, "events": 10, "excess": -0.57, "eb_excess": -0.42}, {"code": "DL", "name": "Delta", "flights": 3064, "events": 1, "excess": -1.12, "eb_excess": -0.8}], "CLE": [{"code": "DL", "name": "Delta", "flights": 2114, "events": 6, "excess": 2.68, "eb_excess": 1.24}, {"code": "AA", "name": "American", "flights": 2031, "events": 4, "excess": -0.49, "eb_excess": -0.17}, {"code": "UA", "name": "United", "flights": 1226, "events": 0, "excess": -4.36, "eb_excess": -1.12}], "CLT": [{"code": "F9", "name": "Frontier", "flights": 1002, "events": 9, "excess": 7.08, "eb_excess": 0.96}, {"code": "NK", "name": "Spirit", "flights": 1192, "events": 5, "excess": 1.61, "eb_excess": 0.42}, {"code": "UA", "name": "United", "flights": 2125, "events": 4, "excess": 0.77, "eb_excess": 0.42}, {"code": "WN", "name": "Southwest", "flights": 1224, "events": 0, "excess": 0.0, "eb_excess": -0.0}, {"code": "DL", "name": "Delta", "flights": 2803, "events": 0, "excess": -0.73, "eb_excess": -0.61}, {"code": "AA", "name": "American", "flights": 8486, "events": 5, "excess": -1.2, "eb_excess": -0.99}], "CMH": [{"code": "AA", "name": "American", "flights": 2768, "events": 1, "excess": 0.12, "eb_excess": 0.09}, {"code": "UA", "name": "United", "flights": 1073, "events": 0, "excess": 0.0, "eb_excess": -0.0}, {"code": "DL", "name": "Delta", "flights": 2452, "events": 3, "excess": 0.0, "eb_excess": -0.0}], "CVG": [{"code": "UA", "name": "United", "flights": 1885, "events": 5, "excess": 1.42, "eb_excess": 0.59}, {"code": "AA", "name": "American", "flights": 3242, "events": 3, "excess": 0.2, "eb_excess": 0.15}, {"code": "DL", "name": "Delta", "flights": 3228, "events": 3, "excess": -1.01, "eb_excess": -0.57}], "DAL": [{"code": "DL", "name": "Delta", "flights": 1093, "events": 1, "excess": 0.92, "eb_excess": 0.57}, {"code": "WN", "name": "Southwest", "flights": 1102, "events": 0, "excess": -0.91, "eb_excess": -0.57}], "DCA": [{"code": "B6", "name": "JetBlue", "flights": 5057, "events": 8, "excess": 0.9, "eb_excess": 0.73}, {"code": "WN", "name": "Southwest", "flights": 2911, "events": 4, "excess": 0.78, "eb_excess": 0.57}, {"code": "AA", "name": "American", "flights": 11160, "events": 12, "excess": -0.07, "eb_excess": -0.06}, {"code": "DL", "name": "Delta", "flights": 8416, "events": 7, "excess": -0.17, "eb_excess": -0.15}, {"code": "UA", "name": "United", "flights": 2287, "events": 0, "excess": -2.34, "eb_excess": -1.29}], "DEN": [{"code": "F9", "name": "Frontier", "flights": 8362, "events": 21, "excess": 1.85, "eb_excess": 1.43}, {"code": "AA", "name": "American", "flights": 2968, "events": 9, "excess": 1.7, "eb_excess": 0.85}, {"code": "DL", "name": "Delta", "flights": 6281, "events": 6, "excess": 0.55, "eb_excess": 0.49}, {"code": "WN", "name": "Southwest", "flights": 26708, "events": 24, "excess": -0.26, "eb_excess": -0.24}, {"code": "UA", "name": "United", "flights": 24609, "events": 11, "excess": -0.91, "eb_excess": -0.86}], "DFW": [{"code": "F9", "name": "Frontier", "flights": 2367, "events": 7, "excess": 2.87, "eb_excess": 1.51}, {"code": "NK", "name": "Spirit", "flights": 3273, "events": 9, "excess": 1.99, "eb_excess": 1.13}, {"code": "UA", "name": "United", "flights": 4512, "events": 5, "excess": -0.22, "eb_excess": -0.16}, {"code": "DL", "name": "Delta", "flights": 5302, "events": 3, "excess": -0.54, "eb_excess": -0.41}, {"code": "AA", "name": "American", "flights": 13787, "events": 12, "excess": -0.7, "eb_excess": -0.61}], "DTW": [{"code": "NK", "name": "Spirit", "flights": 2715, "events": 5, "excess": 0.84, "eb_excess": 0.41}, {"code": "DL", "name": "Delta", "flights": 6931, "events": 10, "excess": 0.1, "eb_excess": 0.07}, {"code": "AA", "name": "American", "flights": 2531, "events": 2, "excess": -0.52, "eb_excess": -0.34}, {"code": "UA", "name": "United", "flights": 2484, "events": 3, "excess": -2.3, "eb_excess": -0.89}], "EWR": [{"code": "DL", "name": "Delta", "flights": 3196, "events": 5, "excess": 0.33, "eb_excess": 0.19}, {"code": "AA", "name": "American", "flights": 2157, "events": 3, "excess": 0.3, "eb_excess": 0.16}, {"code": "UA", "name": "United", "flights": 9157, "events": 12, "excess": -0.04, "eb_excess": -0.03}, {"code": "NK", "name": "Spirit", "flights": 2138, "events": 3, "excess": -0.43, "eb_excess": -0.22}, {"code": "B6", "name": "JetBlue", "flights": 2252, "events": 1, "excess": -0.55, "eb_excess": -0.36}], "FLL": [{"code": "WN", "name": "Southwest", "flights": 3228, "events": 7, "excess": 1.7, "eb_excess": 1.0}, {"code": "UA", "name": "United", "flights": 1175, "events": 4, "excess": 1.71, "eb_excess": 0.41}, {"code": "DL", "name": "Delta", "flights": 4288, "events": 4, "excess": -0.2, "eb_excess": -0.16}, {"code": "NK", "name": "Spirit", "flights": 4257, "events": 6, "excess": -0.59, "eb_excess": -0.41}, {"code": "B6", "name": "JetBlue", "flights": 3412, "events": 1, "excess": -1.99, "eb_excess": -1.24}], "HNL": [{"code": "HA", "name": "Hawaiian", "flights": 15821, "events": 15, "excess": 0.73, "eb_excess": 0.68}, {"code": "UA", "name": "United", "flights": 1662, "events": 2, "excess": 0.0, "eb_excess": -0.0}, {"code": "DL", "name": "Delta", "flights": 1769, "events": 0, "excess": -0.54, "eb_excess": -0.45}, {"code": "WN", "name": "Southwest", "flights": 8927, "events": 5, "excess": -0.64, "eb_excess": -0.59}], "HOU": [{"code": "DL", "name": "Delta", "flights": 1022, "events": 1, "excess": 0.98, "eb_excess": 0.58}, {"code": "WN", "name": "Southwest", "flights": 1128, "events": 0, "excess": -1.77, "eb_excess": -0.84}], "IAD": [{"code": "DL", "name": "Delta", "flights": 1675, "events": 2, "excess": 0.59, "eb_excess": 0.34}, {"code": "UA", "name": "United", "flights": 2794, "events": 2, "excess": 0.0, "eb_excess": -0.0}], "IAH": [{"code": "NK", "name": "Spirit", "flights": 2814, "events": 13, "excess": 3.54, "eb_excess": 1.28}, {"code": "AA", "name": "American", "flights": 2862, "events": 8, "excess": 1.85, "eb_excess": 0.91}, {"code": "WN", "name": "Southwest", "flights": 1036, "events": 8, "excess": 3.71, "eb_excess": 0.63}, {"code": "DL", "name": "Delta", "flights": 2251, "events": 4, "excess": -1.14, "eb_excess": -0.53}, {"code": "UA", "name": "United", "flights": 8238, "events": 9, "excess": -3.21, "eb_excess": -2.38}], "IND": [{"code": "DL", "name": "Delta", "flights": 2141, "events": 2, "excess": 0.97, "eb_excess": 0.73}, {"code": "AA", "name": "American", "flights": 2922, "events": 3, "excess": 0.46, "eb_excess": 0.33}, {"code": "WN", "name": "Southwest", "flights": 1207, "events": 1, "excess": -1.33, "eb_excess": -0.68}, {"code": "UA", "name": "United", "flights": 1728, "events": 1, "excess": -1.42, "eb_excess": -0.74}], "JAX": [{"code": "DL", "name": "Delta", "flights": 1280, "events": 1, "excess": -0.29, "eb_excess": -0.12}, {"code": "WN", "name": "Southwest", "flights": 1044, "events": 1, "excess": -0.6, "eb_excess": -0.19}], "JFK": [{"code": "DL", "name": "Delta", "flights": 11110, "events": 7, "excess": 0.35, "eb_excess": 0.33}, {"code": "AA", "name": "American", "flights": 8320, "events": 4, "excess": -0.16, "eb_excess": -0.15}, {"code": "B6", "name": "JetBlue", "flights": 6220, "events": 0, "excess": -0.42, "eb_excess": -0.4}], "LAS": [{"code": "NK", "name": "Spirit", "flights": 17301, "events": 55, "excess": 2.33, "eb_excess": 1.79}, {"code": "F9", "name": "Frontier", "flights": 9360, "events": 25, "excess": 1.81, "eb_excess": 1.39}, {"code": "DL", "name": "Delta", "flights": 8408, "events": 17, "excess": 0.04, "eb_excess": 0.03}, {"code": "AS", "name": "Alaska", "flights": 5534, "events": 11, "excess": -0.08, "eb_excess": -0.06}, {"code": "AA", "name": "American", "flights": 6280, "events": 9, "excess": -0.38, "eb_excess": -0.3}, {"code": "B6", "name": "JetBlue", "flights": 1060, "events": 1, "excess": -1.24, "eb_excess": -0.77}, {"code": "UA", "name": "United", "flights": 9502, "events": 7, "excess": -1.28, "eb_excess": -1.07}, {"code": "WN", "name": "Southwest", "flights": 32625, "events": 23, "excess": -1.4, "eb_excess": -1.31}], "LAX": [{"code": "DL", "name": "Delta", "flights": 22705, "events": 120, "excess": 4.25, "eb_excess": 3.48}, {"code": "NK", "name": "Spirit", "flights": 4903, "events": 15, "excess": 1.85, "eb_excess": 1.27}, {"code": "HA", "name": "Hawaiian", "flights": 1197, "events": 2, "excess": 1.46, "eb_excess": 0.83}, {"code": "F9", "name": "Frontier", "flights": 1114, "events": 5, "excess": 2.94, "eb_excess": 0.75}, {"code": "WN", "name": "Southwest", "flights": 13828, "events": 15, "excess": 0.16, "eb_excess": 0.15}, {"code": "B6", "name": "JetBlue", "flights": 3211, "events": 2, "excess": -1.08, "eb_excess": -0.77}, {"code": "AA", "name": "American", "flights": 15332, "events": 21, "excess": -2.1, "eb_excess": -1.75}, {"code": "UA", "name": "United", "flights": 16259, "events": 13, "excess": -2.06, "eb_excess": -1.78}, {"code": "AS", "name": "Alaska", "flights": 10846, "events": 3, "excess": -4.35, "eb_excess": -3.27}], "LGA": [{"code": "NK", "name": "Spirit", "flights": 1799, "events": 6, "excess": 2.93, "eb_excess": 1.29}, {"code": "B6", "name": "JetBlue", "flights": 4356, "events": 5, "excess": 0.49, "eb_excess": 0.36}, {"code": "AA", "name": "American", "flights": 16758, "events": 20, "excess": -0.07, "eb_excess": -0.07}, {"code": "DL", "name": "Delta", "flights": 23461, "events": 28, "excess": -0.09, "eb_excess": -0.08}, {"code": "WN", "name": "Southwest", "flights": 2853, "events": 2, "excess": -0.25, "eb_excess": -0.17}, {"code": "UA", "name": "United", "flights": 5138, "events": 5, "excess": -1.16, "eb_excess": -0.87}], "MCI": [{"code": "WN", "name": "Southwest", "flights": 2083, "events": 5, "excess": 1.76, "eb_excess": 0.79}, {"code": "UA", "name": "United", "flights": 1450, "events": 3, "excess": -1.59, "eb_excess": -0.47}], "MCO": [{"code": "F9", "name": "Frontier", "flights": 5527, "events": 31, "excess": 4.33, "eb_excess": 1.69}, {"code": "NK", "name": "Spirit", "flights": 7639, "events": 27, "excess": 1.38, "eb_excess": 0.95}, {"code": "UA", "name": "United", "flights": 3056, "events": 3, "excess": -0.9, "eb_excess": -0.55}, {"code": "B6", "name": "JetBlue", "flights": 5075, "events": 4, "excess": -0.74, "eb_excess": -0.61}, {"code": "AA", "name": "American", "flights": 4360, "events": 10, "excess": -1.13, "eb_excess": -0.64}, {"code": "WN", "name": "Southwest", "flights": 9410, "events": 16, "excess": -1.13, "eb_excess": -0.95}, {"code": "DL", "name": "Delta", "flights": 8163, "events": 7, "excess": -1.85, "eb_excess": -1.4}], "MDW": [{"code": "WN", "name": "Southwest", "flights": 1386, "events": 0, "excess": -1.45, "eb_excess": -0.83}], "MIA": [{"code": "F9", "name": "Frontier", "flights": 1306, "events": 7, "excess": 4.6, "eb_excess": 0.54}, {"code": "NK", "name": "Spirit", "flights": 1778, "events": 6, "excess": 1.55, "eb_excess": 0.5}, {"code": "WN", "name": "Southwest", "flights": 1129, "events": 0, "excess": 0.0, "eb_excess": -0.0}, {"code": "UA", "name": "United", "flights": 1493, "events": 2, "excess": -0.88, "eb_excess": -0.31}, {"code": "AA", "name": "American", "flights": 8106, "events": 9, "excess": -0.5, "eb_excess": -0.42}, {"code": "DL", "name": "Delta", "flights": 4943, "events": 3, "excess": -0.65, "eb_excess": -0.53}], "MKE": [{"code": "AA", "name": "American", "flights": 1464, "events": 4, "excess": 0.65, "eb_excess": 0.23}, {"code": "UA", "name": "United", "flights": 1737, "events": 3, "excess": -0.64, "eb_excess": -0.23}], "MSP": [{"code": "AA", "name": "American", "flights": 1585, "events": 7, "excess": 2.03, "eb_excess": 0.47}, {"code": "WN", "name": "Southwest", "flights": 1513, "events": 0, "excess": -0.41, "eb_excess": -0.37}, {"code": "DL", "name": "Delta", "flights": 5027, "events": 7, "excess": -0.77, "eb_excess": -0.51}, {"code": "UA", "name": "United", "flights": 2748, "events": 1, "excess": -1.42, "eb_excess": -0.88}], "MSY": [{"code": "WN", "name": "Southwest", "flights": 2738, "events": 18, "excess": 3.75, "eb_excess": 0.5}, {"code": "NK", "name": "Spirit", "flights": 1861, "events": 7, "excess": -0.95, "eb_excess": -0.15}, {"code": "DL", "name": "Delta", "flights": 2153, "events": 8, "excess": -1.0, "eb_excess": -0.28}], "OAK": [{"code": "NK", "name": "Spirit", "flights": 2599, "events": 9, "excess": 2.55, "eb_excess": 0.93}, {"code": "WN", "name": "Southwest", "flights": 4169, "events": 5, "excess": -1.45, "eb_excess": -0.86}], "OGG": [{"code": "HA", "name": "Hawaiian", "flights": 15522, "events": 25, "excess": 1.84, "eb_excess": 1.56}, {"code": "WN", "name": "Southwest", "flights": 8263, "events": 1, "excess": -1.95, "eb_excess": -1.66}], "ONT": [{"code": "WN", "name": "Southwest", "flights": 1902, "events": 0, "excess": -1.04, "eb_excess": -0.75}], "ORD": [{"code": "AA", "name": "American", "flights": 28521, "events": 51, "excess": 1.24, "eb_excess": 1.13}, {"code": "NK", "name": "Spirit", "flights": 1926, "events": 3, "excess": 0.91, "eb_excess": 0.46}, {"code": "WN", "name": "Southwest", "flights": 1845, "events": 0, "excess": -0.51, "eb_excess": -0.43}, {"code": "DL", "name": "Delta", "flights": 7449, "events": 4, "excess": -0.64, "eb_excess": -0.56}, {"code": "UA", "name": "United", "flights": 30423, "events": 11, "excess": -1.05, "eb_excess": -0.99}], "PDX": [{"code": "DL", "name": "Delta", "flights": 4747, "events": 5, "excess": 0.06, "eb_excess": 0.05}, {"code": "WN", "name": "Southwest", "flights": 3008, "events": 3, "excess": 0.0, "eb_excess": -0.0}, {"code": "UA", "name": "United", "flights": 1858, "events": 1, "excess": -0.54, "eb_excess": -0.33}, {"code": "AS", "name": "Alaska", "flights": 8970, "events": 6, "excess": -0.62, "eb_excess": -0.53}], "PHL": [{"code": "F9", "name": "Frontier", "flights": 2576, "events": 13, "excess": 2.9, "eb_excess": 0.91}, {"code": "B6", "name": "JetBlue", "flights": 1254, "events": 2, "excess": 1.53, "eb_excess": 0.83}, {"code": "NK", "name": "Spirit", "flights": 1382, "events": 4, "excess": 1.56, "eb_excess": 0.39}, {"code": "WN", "name": "Southwest", "flights": 1632, "events": 3, "excess": -1.11, "eb_excess": -0.48}, {"code": "UA", "name": "United", "flights": 1284, "events": 1, "excess": -1.8, "eb_excess": -0.67}, {"code": "AA", "name": "American", "flights": 6070, "events": 3, "excess": -0.82, "eb_excess": -0.68}, {"code": "DL", "name": "Delta", "flights": 2780, "events": 1, "excess": -1.09, "eb_excess": -0.73}], "PHX": [{"code": "NK", "name": "Spirit", "flights": 1043, "events": 7, "excess": 5.39, "eb_excess": 1.18}, {"code": "F9", "name": "Frontier", "flights": 6330, "events": 10, "excess": 0.95, "eb_excess": 0.76}, {"code": "DL", "name": "Delta", "flights": 5572, "events": 7, "excess": 0.0, "eb_excess": -0.0}, {"code": "WN", "name": "Southwest", "flights": 30532, "events": 31, "excess": -0.08, "eb_excess": -0.07}, {"code": "AS", "name": "Alaska", "flights": 2942, "events": 1, "excess": -0.33, "eb_excess": -0.27}, {"code": "AA", "name": "American", "flights": 24147, "events": 21, "excess": -0.33, "eb_excess": -0.3}, {"code": "UA", "name": "United", "flights": 6858, "events": 9, "excess": -0.51, "eb_excess": -0.43}], "PIT": [{"code": "DL", "name": "Delta", "flights": 2352, "events": 3, "excess": 1.33, "eb_excess": 0.94}, {"code": "AA", "name": "American", "flights": 2295, "events": 3, "excess": 0.0, "eb_excess": -0.0}], "RDU": [{"code": "WN", "name": "Southwest", "flights": 1733, "events": 3, "excess": 0.55, "eb_excess": 0.33}, {"code": "AA", "name": "American", "flights": 4421, "events": 2, "excess": 0.0, "eb_excess": -0.0}, {"code": "UA", "name": "United", "flights": 1032, "events": 2, "excess": 0.0, "eb_excess": -0.0}, {"code": "DL", "name": "Delta", "flights": 6774, "events": 2, "excess": -1.1, "eb_excess": -0.85}], "RSW": [{"code": "DL", "name": "Delta", "flights": 1044, "events": 3, "excess": -1.68, "eb_excess": -0.82}], "SAN": [{"code": "AA", "name": "American", "flights": 2410, "events": 8, "excess": 1.81, "eb_excess": 0.86}, {"code": "F9", "name": "Frontier", "flights": 1875, "events": 8, "excess": 2.27, "eb_excess": 0.68}, {"code": "AS", "name": "Alaska", "flights": 2870, "events": 6, "excess": 1.11, "eb_excess": 0.66}, {"code": "NK", "name": "Spirit", "flights": 2243, "events": 8, "excess": 1.28, "eb_excess": 0.45}, {"code": "DL", "name": "Delta", "flights": 2692, "events": 3, "excess": -0.72, "eb_excess": -0.46}, {"code": "WN", "name": "Southwest", "flights": 9562, "events": 13, "excess": -1.22, "eb_excess": -0.95}, {"code": "UA", "name": "United", "flights": 4123, "events": 4, "excess": -1.43, "eb_excess": -0.95}], "SAT": [{"code": "WN", "name": "Southwest", "flights": 1756, "events": 1, "excess": -1.13, "eb_excess": -0.59}], "SEA": [{"code": "DL", "name": "Delta", "flights": 18716, "events": 34, "excess": 0.88, "eb_excess": 0.81}, {"code": "AA", "name": "American", "flights": 1219, "events": 4, "excess": 0.87, "eb_excess": 0.23}, {"code": "WN", "name": "Southwest", "flights": 5037, "events": 1, "excess": -0.39, "eb_excess": -0.36}, {"code": "UA", "name": "United", "flights": 3491, "events": 3, "excess": -0.7, "eb_excess": -0.5}, {"code": "AS", "name": "Alaska", "flights": 25751, "events": 18, "excess": -0.94, "eb_excess": -0.87}], "SFO": [{"code": "WN", "name": "Southwest", "flights": 6566, "events": 7, "excess": 0.68, "eb_excess": 0.6}, {"code": "DL", "name": "Delta", "flights": 5537, "events": 13, "excess": 0.75, "eb_excess": 0.56}, {"code": "AA", "name": "American", "flights": 3481, "events": 8, "excess": 0.43, "eb_excess": 0.28}, {"code": "B6", "name": "JetBlue", "flights": 1272, "events": 5, "excess": 0.83, "eb_excess": 0.17}, {"code": "UA", "name": "United", "flights": 15440, "events": 12, "excess": -0.25, "eb_excess": -0.23}, {"code": "F9", "name": "Frontier", "flights": 1814, "events": 2, "excess": -0.81, "eb_excess": -0.51}, {"code": "AS", "name": "Alaska", "flights": 10526, "events": 6, "excess": -0.71, "eb_excess": -0.64}], "SJC": [{"code": "DL", "name": "Delta", "flights": 3065, "events": 11, "excess": 3.17, "eb_excess": 1.58}, {"code": "NK", "name": "Spirit", "flights": 1218, "events": 2, "excess": 1.78, "eb_excess": 0.82}, {"code": "AA", "name": "American", "flights": 1980, "events": 2, "excess": 0.16, "eb_excess": 0.1}, {"code": "WN", "name": "Southwest", "flights": 6191, "events": 5, "excess": -0.34, "eb_excess": -0.27}, {"code": "AS", "name": "Alaska", "flights": 4594, "events": 3, "excess": -2.47, "eb_excess": -1.61}], "SJU": [{"code": "NK", "name": "Spirit", "flights": 1100, "events": 6, "excess": 4.17, "eb_excess": 0.78}, {"code": "B6", "name": "JetBlue", "flights": 1597, "events": 4, "excess": -0.1, "eb_excess": -0.03}, {"code": "WN", "name": "Southwest", "flights": 1196, "events": 0, "excess": -4.63, "eb_excess": -1.18}], "SLC": [{"code": "F9", "name": "Frontier", "flights": 1696, "events": 5, "excess": 1.92, "eb_excess": 0.89}, {"code": "AA", "name": "American", "flights": 1369, "events": 2, "excess": 0.46, "eb_excess": 0.19}, {"code": "DL", "name": "Delta", "flights": 7966, "events": 10, "excess": 0.2, "eb_excess": 0.16}, {"code": "UA", "name": "United", "flights": 2065, "events": 2, "excess": -0.29, "eb_excess": -0.18}, {"code": "WN", "name": "Southwest", "flights": 5834, "events": 4, "excess": -1.19, "eb_excess": -0.93}], "SMF": [{"code": "NK", "name": "Spirit", "flights": 1878, "events": 8, "excess": 3.38, "eb_excess": 1.15}, {"code": "UA", "name": "United", "flights": 1946, "events": 2, "excess": 0.33, "eb_excess": 0.22}, {"code": "DL", "name": "Delta", "flights": 2581, "events": 4, "excess": 0.12, "eb_excess": 0.07}, {"code": "AA", "name": "American", "flights": 2215, "events": 2, "excess": -0.14, "eb_excess": -0.09}, {"code": "AS", "name": "Alaska", "flights": 1556, "events": 1, "excess": -0.42, "eb_excess": -0.25}, {"code": "WN", "name": "Southwest", "flights": 5997, "events": 4, "excess": -1.6, "eb_excess": -1.21}], "SNA": [{"code": "AS", "name": "Alaska", "flights": 1677, "events": 5, "excess": 2.49, "eb_excess": 0.93}, {"code": "NK", "name": "Spirit", "flights": 1739, "events": 7, "excess": 2.7, "eb_excess": 0.63}, {"code": "F9", "name": "Frontier", "flights": 1268, "events": 4, "excess": 0.71, "eb_excess": 0.23}, {"code": "AA", "name": "American", "flights": 2570, "events": 3, "excess": 0.0, "eb_excess": -0.0}, {"code": "WN", "name": "Southwest", "flights": 5701, "events": 8, "excess": -0.6, "eb_excess": -0.4}, {"code": "UA", "name": "United", "flights": 2124, "events": 2, "excess": -2.65, "eb_excess": -1.23}], "STL": [{"code": "DL", "name": "Delta", "flights": 1928, "events": 2, "excess": 0.52, "eb_excess": 0.33}, {"code": "AA", "name": "American", "flights": 2384, "events": 3, "excess": -0.42, "eb_excess": -0.22}, {"code": "UA", "name": "United", "flights": 1640, "events": 1, "excess": -0.62, "eb_excess": -0.34}, {"code": "WN", "name": "Southwest", "flights": 2994, "events": 3, "excess": -0.99, "eb_excess": -0.53}], "TPA": [{"code": "B6", "name": "JetBlue", "flights": 1329, "events": 1, "excess": 0.73, "eb_excess": 0.53}, {"code": "F9", "name": "Frontier", "flights": 1227, "events": 5, "excess": 1.98, "eb_excess": 0.41}, {"code": "NK", "name": "Spirit", "flights": 2061, "events": 7, "excess": 1.2, "eb_excess": 0.39}, {"code": "WN", "name": "Southwest", "flights": 4378, "events": 9, "excess": 0.21, "eb_excess": 0.14}, {"code": "AA", "name": "American", "flights": 1595, "events": 2, "excess": -1.25, "eb_excess": -0.47}, {"code": "DL", "name": "Delta", "flights": 4686, "events": 6, "excess": -0.78, "eb_excess": -0.47}, {"code": "UA", "name": "United", "flights": 1122, "events": 1, "excess": -1.76, "eb_excess": -0.83}]}};
+document.getElementById("stat-warm").textContent = DATA.headline.pct_warm_rivals_clean + "%";
+document.getElementById("stat-clear").textContent = DATA.headline.pct_clear_rivals_clean + "%";
+
+const carrierSel = document.getElementById("carrier-select");
+DATA.carriers.forEach(c => {
+  const opt = document.createElement("option");
+  opt.value = c.code;
+  opt.textContent = `${c.name} (${c.code})`;
+  carrierSel.appendChild(opt);
+});
+
+function renderCarrier(code) {
+  const c = DATA.carriers.find(x => x.code === code) || DATA.carriers[0];
+  const verdict = c.marginal_excess > 0.5
+    ? `<strong>${c.name}</strong> blamed weather <span class="bad">more often than matched rivals</span> in everyday flyable weather (${c.marginal_rate} vs. rivals' ${c.rival_rate} per 1,000 flights).`
+    : `<strong>${c.name}</strong> blamed weather <span class="good">less often than matched rivals</span> in everyday flyable weather (${c.marginal_rate} vs. rivals' ${c.rival_rate} per 1,000 flights).`;
+  document.getElementById("carrier-verdict").innerHTML = verdict;
+  const shiftCls = c.policy_wx_shift_pp > 0 ? "bad" : "good";
+  const sign = v => (v > 0 ? "+" + v : "" + v);
+  document.getElementById("carrier-cards").innerHTML = `
+    <div class="metric"><div class="v ${c.lone_rate > 3 ? 'bad' : 'good'}">${c.lone_rate} / 1k</div><div class="k">Lone "weather" delays while ALL rivals took off cleanly (${c.lone_events.toLocaleString()} flights)</div></div>
+    <div class="metric"><div class="v ${c.marginal_excess > 0 ? 'bad' : 'good'}">${sign(c.marginal_excess)} / 1k</div><div class="k">Extra weather delays vs. rivals on mild cloudy/breezy days</div></div>
+    <div class="metric"><div class="v ${shiftCls}">${sign(c.policy_wx_shift_pp)}% pts</div><div class="k">Shift into "Weather" on 3h+ delays after Sept 2022 DOT payout rule (${c.policy_pre_wx_pct}% → ${c.policy_post_wx_pct}%)</div></div>
+    <div class="metric"><div class="v ${c.unmatched_nas_excess > 0 ? 'neutral' : 'good'}">${sign(c.unmatched_nas_excess)} / 1k</div><div class="k">Extra "Air Traffic Control (NAS)" claims with zero FAA hold</div></div>
+  `;
+}
+carrierSel.addEventListener("change", e => renderCarrier(e.target.value));
+renderCarrier(DATA.carriers[0].code);
+
+const metricSel = document.getElementById("metric-select");
+function renderLeaderboard(field) {
+  const sorted = [...DATA.carriers].sort((a, b) => b[field] - a[field]);
+  const maxAbs = Math.max(...sorted.map(x => Math.abs(x[field])), 1);
+  const el = document.getElementById("leaderboard");
+  el.innerHTML = sorted.map(c => {
+    const val = c[field];
+    const pct = Math.min(100, (Math.abs(val) / maxAbs) * 100);
+    const color = val > 0 ? (field === "unmatched_nas_excess" ? "var(--amber)" : "var(--red)") : "var(--teal)";
+    const label = field === "lone_rate" ? val.toFixed(2) : (val > 0 ? "+" + val.toFixed(1) : val.toFixed(1));
+    return `<div class="bar-row">
+      <div><strong>${c.name}</strong></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${color}"></div></div>
+      <div style="text-align:right;font-weight:700">${label}</div>
+    </div>`;
+  }).join("");
+}
+metricSel.addEventListener("change", e => renderLeaderboard(e.target.value));
+renderLeaderboard("lone_rate");
+
+const aptSel = document.getElementById("airport-select");
+Object.keys(DATA.airports).forEach(apt => {
+  const opt = document.createElement("option");
+  opt.value = apt;
+  opt.textContent = apt;
+  aptSel.appendChild(opt);
+});
+aptSel.value = DATA.airports["LAX"] ? "LAX" : Object.keys(DATA.airports)[0];
+
+function renderAirport(apt) {
+  const list = DATA.airports[apt] || [];
+  const maxAbs = Math.max(...list.map(x => Math.abs(x.eb_excess)), 1);
+  document.getElementById("airport-bars").innerHTML = list.map(row => {
+    const pct = Math.min(100, (Math.abs(row.eb_excess) / maxAbs) * 100);
+    const color = row.eb_excess > 0 ? "var(--red)" : "var(--teal)";
+    const sign = row.eb_excess > 0 ? "+" : "";
+    return `<div class="bar-row">
+      <div><strong>${row.name}</strong></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${color}"></div></div>
+      <div style="text-align:right;font-weight:700">${sign}${row.eb_excess.toFixed(2)}/1k</div>
+    </div>`;
+  }).join("");
+}
+aptSel.addEventListener("change", e => renderAirport(e.target.value));
+renderAirport(aptSel.value);
+</script>
+</body>
+</html>
