@@ -3,10 +3,12 @@ import json
 from pathlib import Path
 import polars as pl
 
+from skyalibi.alibi import run_full_alibi_suite
 from skyalibi.audit import (
     run_carrier_hub_audit,
     run_multi_year_replication,
     run_sensitivity_sweeps,
+    run_skywest_lax_timeline,
     run_within_operator_regional_audit,
     write_master_digest,
 )
@@ -57,6 +59,9 @@ def run_analysis_stage(cfg: StudyConfig) -> Path:
     run_sensitivity_sweeps(cfg)
     run_carrier_hub_audit(cfg)
     run_within_operator_regional_audit(cfg)
+    run_skywest_lax_timeline(cfg)
+    alibi_perm = run_full_alibi_suite(cfg)
+    placebo_summary["alibi_flyable_permutation"] = alibi_perm
     return write_master_digest(cfg, placebo_summary)
 
 

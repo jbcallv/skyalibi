@@ -126,6 +126,31 @@ def run_within_operator_regional_audit(cfg: StudyConfig) -> Path:
     return out_path
 
 
+def run_skywest_lax_timeline(cfg: StudyConfig) -> Path:
+    flights_path = cfg.paths.processed_dir / "flights_enriched.parquet"
+    con = duckdb.connect()
+    query = f"""
+        SELECT
+            year,
+            marketing_carrier,
+            CAST(COUNT(*) AS BIGINT) AS clear_flights,
+            CAST(SUM(CAST(y_wx_any AS BIGINT)) AS BIGINT) AS wx_any,
+            CAST(1000.0 * AVG(CAST(y_wx_any AS DOUBLE)) AS DOUBLE) AS wx_any_per_1k
+        FROM read_parquet('{flights_path}')
+        WHERE {STRICT_CLEAR_SQL}
+          AND operating_carrier = 'OO'
+          AND origin = 'LAX'
+          AND marketing_carrier IN ('DL', 'UA', 'AA', 'AS')
+        GROUP BY year, marketing_carrier
+        ORDER BY year, marketing_carrier
+    """
+    df = con.execute(query).pl()
+    con.close()
+    out_path = cfg.paths.results_dir / "skywest_lax_annual.csv"
+    df.write_csv(out_path)
+    return out_path
+
+
 def run_carrier_hub_audit(cfg: StudyConfig) -> Path:
     flights_path = cfg.paths.processed_dir / "flights_enriched.parquet"
     con = duckdb.connect()
