@@ -1,15 +1,23 @@
 \documentclass[11pt]{article}
-\usepackage[margin=1in]{geometry}
+\usepackage[margin=0.95in]{geometry}
 \usepackage{booktabs}
 \usepackage{graphicx}
 \usepackage{hyperref}
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{caption}
 
-\hypersetup{colorlinks=true, linkcolor=blue, citecolor=blue, urlcolor=blue}
+\captionsetup{font=small, labelfont=bf}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    citecolor=blue!60!black,
+    urlcolor=blue!60!black
+}
 
-\title{\textbf{SkyAlibi: Cross-Carrier Causal Auditing of Airline ``Weather Delay'' Attribution in U.S. Federal Aviation Filings}}
+\title{\textbf{SkyAlibi: Cross-Carrier Causal Auditing of Airline ``Weather Delay'' Attribution in U.S.\ Federal Aviation Filings}}
 \author{SkyAlibi Computational Audit Project\\ \texttt{https://github.com/jbcallv/skyalibi}}
 \date{December 2026}
 
@@ -17,20 +25,32 @@
 \maketitle
 
 \begin{abstract}
-Under U.S.\ Department of Transportation (DOT) rules, airlines are financially accountable for controllable \emph{Air Carrier} flight disruptions (meals, hotels, rebooking) but shielded when attributing disruptions to \emph{Extreme Weather} or the \emph{National Aviation System (NAS)}. While DOT Office of Inspector General Audit AV2025003 (October 2024) warned that the Bureau of Transportation Statistics (BTS) lacks formal cause-verification procedures and that over 50\% of carrier NAS claims fail to match FAA records, no flight-level causal audit has quantified carrier-level excess weather attribution. Merging 26,354,274 U.S.\ domestic flights (2019 and May 2021--December 2025) in exact UTC with NOAA/IEM ASOS/METAR observations, 343,164 AWC Convective SIGMET polygons, 68,808 FAA ATCSCC Ground Stop/GDP advisories, and 320,225 FAA Civil Aircraft Registry records, we partition all 21.04 million non-propagated flights into four exogenous physical weather tiers and compare carriers head-to-head inside identical $(\text{Date} \times \text{Origin} \times \text{Destination} \times \text{2-Hour UTC} \times \text{Aircraft Class})$ cells via overlap-weighted Cochran--Mantel--Haenszel (CMH) matching and network-consistent Absorbed High-Dimensional Fixed-Effects (HDFE) models. We find that 74.2\% of matched weather disruptions in warm marginal flyable weather (88.9\% on spotless clear days) occur while every matched competitor takes off cleanly. Excess weather attribution intensifies sharply under marginal weather cover: Allegiant ($+7.83/1\text{k}$), Frontier ($+4.05/1\text{k}$), Spirit ($+3.08/1\text{k}$), and---uniquely among the Big Four---American ($+1.18/1\text{k}$; $+1.63/1\text{k}$ on overnight-rested first-wave departures) significantly exceed rivals, while United ($-1.21/1\text{k}$), Delta ($-1.15/1\text{k}$), Alaska ($-0.84/1\text{k}$), JetBlue ($-0.84/1\text{k}$), and Southwest ($-0.65/1\text{k}$) attribute less. Following DOT's September 2, 2022 enforceable compensation dashboard, eight of ten carriers shifted payout-eligible 3-hour+ delays and cancellations away from Air Carrier and into Weather, while short non-payout delays showed no upward weather shift. A within-operator regional natural experiment shows SkyWest (\texttt{OO}) coded up to $56.6/1\text{k}$ clear-sky LAX flights as weather delays under Delta's brand in 2021--2022 versus $0$--$2.9/1\text{k}$ for United, American, and Alaska, collapsing 93\% after Delta opened LAX Terminal 3. All results pass 500-replicate cluster-preserving carrier permutation falsification (4.80\% empirical Type-I error at $\alpha=0.05$).
+Under U.S.\ Department of Transportation (DOT) regulations, airlines face enforceable consumer-care obligations (meal vouchers, overnight hotels, and rebooking assistance) for controllable \emph{Air Carrier} flight disruptions, but are shielded when attributing delays or cancellations to \emph{Extreme Weather} or the \emph{National Aviation System (NAS)}. In October 2024, DOT Office of Inspector General Audit AV2025003 warned that the Bureau of Transportation Statistics (BTS) lacks formal procedures to verify carrier-reported delay causes and that over 50\% of carrier NAS claims fail to match FAA records. Yet no flight-level causal audit has measured excess weather attribution across competing airlines. Merging 26,354,274 U.S.\ domestic flights across the 60 busiest airports (2019 and May 2021--December 2025) in exact UTC with NOAA/IEM ASOS/METAR observations, 343,164 AWC Convective SIGMET polygons, 68,808 FAA ATCSCC Ground Stop/GDP advisories, and 320,225 FAA Civil Aircraft Registry records, we partition all 21.04 million non-propagated flights into four exogenous physical weather tiers and compare carriers head-to-head inside identical $(\text{Date} \times \text{Origin} \times \text{Destination} \times \text{2-Hour UTC} \times \text{Aircraft Class})$ cells using overlap-weighted Cochran--Mantel--Haenszel (CMH) matching and network-consistent Absorbed High-Dimensional Fixed-Effects (HDFE) models. We find that 74.2\% of matched weather disruptions in warm marginal flyable weather (88.9\% on spotless clear days) occur while every matched rival takes off cleanly. Excess weather attribution intensifies sharply under marginal weather cover: Allegiant ($+7.83/1\text{k}$), Frontier ($+4.05/1\text{k}$), Spirit ($+3.08/1\text{k}$), and---uniquely among the Big Four---American ($+1.18/1\text{k}$; $+1.63/1\text{k}$ on overnight-rested first-wave morning flights) significantly exceed peers, whereas United ($-1.21/1\text{k}$), Delta ($-1.15/1\text{k}$), Alaska ($-0.84/1\text{k}$), JetBlue ($-0.84/1\text{k}$), and Southwest ($-0.65/1\text{k}$) attribute less. Following DOT's September 2, 2022 enforceable compensation dashboard, eight of ten carriers shifted payout-eligible 3-hour+ delays and cancellations away from Air Carrier and into Weather, while short non-payout delays showed no upward weather shift. A within-operator regional natural experiment shows SkyWest (\texttt{OO}) coded up to $56.6/1\text{k}$ clear-sky LAX flights as weather delays under Delta's brand in 2021--2022 versus $0$--$2.9/1\text{k}$ for United, American, and Alaska, dropping 93\% after Delta opened LAX Terminal 3. All headline findings pass 500-replicate cluster-preserving permutation falsification ($4.80\%$ empirical Type-I error at $\alpha=0.05$).
 \end{abstract}
 
 \section{Introduction}
-Federal aviation delay reporting relies on carrier self-attribution under 14 CFR Part 234. Because controllable \emph{Air Carrier} disruptions trigger consumer-care liabilities---codified into DOT-enforceable commitments via the September 2, 2022 Airline Customer Service Dashboard---carriers face structural incentives to attribute borderline or controllable disruptions to non-controllable \emph{Extreme Weather} or \emph{NAS} categories. Prior economics literature documented arrival-time bunching at the 15-minute cutoff (Forbes, Lederman, \& Tombe, 2015) and ex-ante schedule padding (Forbes, Lederman, \& Yuan, 2019), while DOT OIG AV2025003 (2024) documented aggregate BTS--FAA discrepancies without flight-level identification.
+When a U.S.\ domestic flight is delayed three hours or canceled, a single carrier-reported cause code determines whether stranded passengers receive meal vouchers and hotel accommodations---or nothing. Under 14 CFR Part 234, reporting carriers self-classify arrival delays ($\ge 15$ minutes) and cancellations submitted to the Bureau of Transportation Statistics (BTS) into five categories: \emph{Air Carrier} (controllable maintenance, crew, fueling, scheduling), \emph{Extreme Weather} (actual or forecasted severe meteorological conditions), \emph{National Aviation System (NAS)} (non-extreme weather, airport operations, heavy volume, air traffic control), \emph{Late-Arriving Aircraft}, and \emph{Security}.
+
+This self-reporting design creates an asymmetric financial incentive. Controllable \emph{Air Carrier} disruptions trigger consumer-care liabilities---made legally DOT-enforceable for meal vouchers (at $\ge 3$ hours) across all ten major carriers and overnight hotels across nine of ten carriers (all except Frontier) via the September 2, 2022 DOT Airline Customer Service Dashboard---and penalize public rankings. Attributing the same disruption to \emph{Weather} or \emph{NAS} insulates the carrier from compensation costs. Prior empirical economics studies documented arrival-timestamp bunching at the 15-minute cutoff (Forbes, Lederman, \& Tombe, 2015), ex-ante schedule padding (Forbes, Lederman, \& Yuan, 2019), and revenue-driven cancellation selection (Rupp \& Holmes, 2006), while DOT OIG Audit AV2025003 (2024) documented aggregate BTS--FAA NAS ``no-match'' rates exceeding 50\%. However, neither academic literature nor federal audits have performed a flight-level causal audit measuring carrier-by-carrier excess weather attribution while jointly controlling for physical weather, en-route convection, FAA flow programs, aircraft capability, and inbound delay propagation.
 
 \section{Data Integration and Causal Identification}
-We ingest five public datasets across Top-60 U.S.\ commercial airports (2019 and May 2021--December 2025, excluding COVID-19 schedule collapses and two documented FAA blank-archive dates): BTS Marketing Carrier On-Time Performance (26.35M flights), NOAA/IEM ASOS/METAR observations, AWC Convective SIGMET polygons (50 nm and 100 nm buffered great-circle paths), the FAA ATCSCC GS/GDP Archive v1.0.1 (Zenodo DOI \texttt{10.5281/zenodo.25771332}), and the FAA Civil Aircraft Registry. Every flight is aligned strictly in UTC via airport IANA timezones and \texttt{CRSElapsedTime}, and linked chronologically by \texttt{Tail\_Number} across all U.S.\ airports to filter late-inbound aircraft cascades ($\text{PrevArrDelay} \ge 15\text{m}$ or prior weather delay), yielding 21.04M non-propagated flights.
-
-Rather than discarding everyday weather, we partition all non-propagated flights solely by exogenous physical indicators into four mutually exclusive tiers: \textbf{Tier 0} (Spotless Clear, above freezing, $\pm 6\text{h}$ storm-free), \textbf{Tier 1a/1b} (Warm vs.\ Freezing Marginal Flyable Weather, zero FAA TMI, zero severe METAR), \textbf{Tier 2} (Moderate Weather / Active FAA GDP), and \textbf{Tier 3} (Severe Storm / FAA Weather Ground Stop). Inside competitive multi-carrier cells $s=(o,d,\tau,e)$ matching exact route, 2-hour UTC window, and aircraft equipment class, we estimate excess dominant-cause weather attribution ($Y_i^{\text{wx,any}}=\mathbb{1}[\text{WeatherDelay}_i\ge 15 \land \text{WeatherDelay}_i\ge \text{CarrierDelay}_i \lor \text{CancellationCode}_i=\text{B}]$) using:
+We integrate five live-verified public datasets across the 60 busiest U.S.\ commercial airports covering January--December 2019 and May 2021--December 2025 (excluding pandemic schedule collapses in March 2020--April 2021 and two documented FAA blank-archive dates, August 24--25, 2025):
 \begin{enumerate}
-    \item \textbf{CMH Overlap-Weighted Matching:} $\hat{\tau}_c = \sum_s w_{c,s}(\bar{Y}_{c,s}-\bar{Y}_{-c,s})/\sum_s w_{c,s}$ with $w_{c,s}=n_{c,s}n_{-c,s}/(n_{c,s}+n_{-c,s})$ and 3-day block cluster bootstrap ($B=1{,}000$, Benjamini--Hochberg FDR).
-    \item \textbf{Absorbed HDFE Panel Model:} $Y_i = \alpha_{s(i)} + \sum_c \beta_c\mathbb{1}[C_i=c] + \gamma^\top Z_i + \varepsilon_i$ solved via exact Frisch--Waugh--Lovell within-cell demeaning with $\max(\text{Date}, \text{Two-Way Origin/Dest-Date})$ cluster-robust standard errors and fixed-effects PPML cross-checks.
+    \item \textbf{BTS Marketing Carrier On-Time Performance:} 26,354,274 scheduled flights exposing both \texttt{Marketing\_Airline\_Network} and regional \texttt{Operating\_Airline}, converted to exact UTC via airport IANA timezones and \texttt{CRSElapsedTime}.
+    \item \textbf{NOAA / IEM ASOS \& METAR:} 360 airport-year hourly/SPECI archives recording visibility, cloud ceilings, winds, gusts, precipitation, freezing/frost temperatures, and weather hazard codes.
+    \item \textbf{AWC Convective SIGMET Polygons:} 343,164 historical polygons intersected against 50 nm (and 100 nm sensitivity) buffered great-circle paths across every spanned hour of each flight.
+    \item \textbf{FAA ATCSCC Ground Stop \& GDP Archive (v1.0.1):} 68,808 airport programs (Zenodo DOI \texttt{10.5281/zenodo.25771332}), buffered $-120\text{m}/+60\text{m}$ around each flight to absorb post-GDP recovery queues.
+    \item \textbf{FAA Civil Aircraft Registry:} 320,225 registrations joined on \texttt{Tail\_Number} to classify aircraft into \texttt{mainline\_narrowbody}, \texttt{mainline\_widebody}, \texttt{regional\_jet}, and \texttt{turboprop}.
 \end{enumerate}
+
+\subsection{Preempting Twelve Operational Confounders}
+Before filtering to the Top-60 airports, every physical aircraft (\texttt{Tail\_Number}) is chained chronologically across \emph{all} domestic flights to exclude late-inbound aircraft propagation ($\text{PrevArrDelay} \ge 15\text{m}$ or prior weather delay), yielding 21.04 million non-propagated flights. Rather than discarding everyday weather (which throws away 80\% of flights), we partition all 21.04M flights strictly by exogenous physical indicators into four mutually exclusive regimes:
+\begin{itemize}
+    \item \textbf{Tier 0 (Spotless Clear, 5.41M flights):} Origin and destination VFR ($\text{visibility} \ge 5$ SM, ceiling $\ge 3{,}000$ ft, wind $<20$ kt, gust $<28$ kt, precip $<0.05$ in, zero hazard codes), above freezing ($\text{temp} > 36^\circ\text{F}$, no frost regime to exclude legitimate wing de-icing), zero severe weather within $\pm 6$ hours (forecast-exoneration buffer), zero 50 nm SIGMET, zero FAA TMI.
+    \item \textbf{Tier 1 (Marginal Flyable Weather, 11.58M flights):} Zero severe METAR and zero FAA Ground Stop/GDP, split into \textbf{Tier 1a Warm Marginal} (10.11M flights, above freezing---the core ``weather alibi'' regime where clouds, light rain, breeze, or distant convection occur while planes routinely take off) and \textbf{Tier 1b Freezing Marginal} (1.47M flights).
+    \item \textbf{Tier 2 (Moderate Weather / Active FAA GDP, 0.80M flights):} Non-severe METAR with active FAA flow control, additionally tested strictly inside shared multi-carrier hubs to isolate hub slot compression.
+    \item \textbf{Tier 3 (Severe Storm / FAA Weather Ground Stop, 3.25M flights):} Airport-level severe weather METAR (LIFR, gusts $\ge 40$ kt, thunderstorms/snow/icing) or active FAA Weather Ground Stop.
+\end{itemize}
 
 \begin{figure}[t]
 \centering
@@ -39,16 +59,28 @@ Rather than discarding everyday weather, we partition all non-propagated flights
 \label{fig:pipeline}
 \end{figure}
 
+\subsection{Co-Primary Estimators and Cluster-Robust Inference}
+Our primary dominant-cause weather indicator is $Y_i^{\text{wx,any}}=\mathbf{1}[(\neg\text{Cancelled}_i \land \text{WeatherDelay}_i\ge 15 \land \text{WeatherDelay}_i\ge \text{CarrierDelay}_i) \lor (\text{Cancelled}_i \land \text{Code}_i=\text{B})]$, preventing delay-versus-cancellation substitution and incidental minor-minute attribution. Inside competitive multi-carrier cells $s=(o,d,\tau,e)$ matching exact date, directed route, 2-hour UTC departure block, and aircraft class, we pair two estimators:
+\begin{enumerate}
+    \item \textbf{Overlap-Weighted (CMH) Exact-Stratum Matching:} $\hat{\tau}_c = \sum_s w_{c,s}(\bar{Y}_{c,s}-\bar{Y}_{-c,s})/\sum_s w_{c,s}$ with variance-optimal weights $w_{c,s}=n_{c,s}n_{-c,s}/(n_{c,s}+n_{-c,s})$ and 3-day contiguous block cluster bootstrap ($B=1{,}000$, Benjamini--Hochberg FDR) absorbing arbitrary national storm-day correlation.
+    \item \textbf{Network-Consistent Absorbed HDFE Panel Model:} $Y_i = \alpha_{s(i)} + \sum_c \beta_c\mathbf{1}[C_i=c] + \gamma^\top Z_i + \varepsilon_i$, absorbing exact cell fixed effects via Frisch--Waugh--Lovell demeaning while controlling residual continuous visibility, wind, temperature, block time, and prior-leg delay ($Z_i$), with conservative $\max(\text{Date}, \text{Two-Way Origin/Dest-Date})$ cluster-robust standard errors (Cameron, Gelbach, \& Miller, 2011) and fixed-effects PPML rate-ratio cross-checks.
+\end{enumerate}
+To bound unobservable cross-tail crew cascades (BTS omits crew IDs), we separately estimate \textbf{First-Wave Morning Departures} (\texttt{05:00--08:30} local, overnight-parked aircraft with FAA Part 117 overnight crew rest). To rule out baseline mechanical-reliability differences, we estimate the \textbf{Conditional Disrupted Weather-Share Gap} among disrupted flights only ($\text{ArrDelay}\ge 15$ or canceled).
+
 \section{Main Empirical Results}
+
+\subsection{The Weather-Alibi Gradient and Direct ``Other Airlines Took Off'' Receipts}
+Across 2.18 million matched warm marginal-weather flights (Tier 1a), \textbf{74.2\%} of weather-coded disruptions (6,782 of 9,140) occurred while \emph{every} competing airline flying the identical route, 2-hour window, and aircraft class took off with zero weather delay or cancellation (88.9\% on spotless clear days; 76.7\% under active FAA GDPs; Figure~\ref{fig:pipeline}B). Table~\ref{tab:main} and Figure~\ref{fig:gradient} show that carrier divergence intensifies dramatically the moment everyday marginal weather offers plausible cover:
 
 \begin{table}[t]
 \centering
-\caption{Matched Carrier Excess Weather Attribution Across Weather Regimes (per 1,000 Flights, 3-Day Cluster Bootstrap FDR)}
+\caption{Matched Carrier Excess Weather Attribution Across Weather Regimes (per 1,000 Flights; Disrupted Share in pp; 3-Day Cluster Bootstrap FDR: $^{*}q<0.05$, $^{**}q<0.01$, $^{***}q<0.001$)}
 \label{tab:main}
-\small
+\footnotesize
+\setlength{\tabcolsep}{5pt}
 \begin{tabular}{lrrrrrr}
 \toprule
-Carrier & Tier 0 Clear & Tier 1a Warm Marg. & Tier 2 FAA GDP & First-Wave Warm & Disr.\ Share (pp) & Lone Wx (/1k) \\
+Carrier & Tier 0 Clear & Tier 1a Warm & Tier 2 GDP & First-Wave & Disr.\ (pp) & Lone (/1k) \\
 \midrule
 Allegiant (G4) & $+1.87$ & $\mathbf{+7.83}^{**}$ & $+9.94$ & $-2.08$ & $+1.70$ & $\mathbf{9.35}$ \\
 Frontier (F9) & $\mathbf{+2.37}^{***}$ & $\mathbf{+4.05}^{***}$ & $+3.28$ & $+0.03$ & $\mathbf{+3.06}^{***}$ & $\mathbf{5.59}$ \\
@@ -71,19 +103,29 @@ United (UA) & $\mathbf{-1.04}^{***}$ & $\mathbf{-1.21}^{***}$ & $\mathbf{-2.06}^
 \label{fig:gradient}
 \end{figure}
 
-Table~\ref{tab:main} and Figure~\ref{fig:gradient} reveal a sharp \emph{plausible-deniability gradient}. Across 2.18M matched warm marginal-weather flights (Tier 1a), 74.2\% of weather disruptions occurred while every rival took off cleanly. Allegiant ($+7.83/1\text{k}$), Frontier ($+4.05/1\text{k}$), Spirit ($+3.08/1\text{k}$), and American ($+1.18/1\text{k}$, jumping from $-0.05/1\text{k}$ on spotless days) sit significantly above peers across both CMH and HDFE. Spirit ($+4.00/1\text{k}$) and American ($+1.63/1\text{k}$) persist on overnight-rested first-wave morning flights (Figure~\ref{fig:safeguards}A), while Spirit simultaneously reports $-11.76/1\text{k}$ fewer controllable \emph{Air Carrier} disruptions. Expanding to \emph{Weather + Unmatched NAS} (zero FAA GS/GDP, Figure~\ref{fig:safeguards}B) reveals a 10$\times$ larger channel led by Allegiant ($+36.7/1\text{k}$), Alaska ($+27.1/1\text{k}$), Frontier ($+24.1/1\text{k}$), and Spirit ($+22.9/1\text{k}$).
+\begin{itemize}
+    \item \textbf{American Airlines (AA) exemplifies marginal-weather cover among the Big Four:} Completely neutral under spotless blue skies ($-0.05/1\text{k}$), American jumps to $+1.18/1\text{k}$ in warm marginal weather (HDFE $+0.88/1\text{k}$, $q<10^{-5}$), persists at $+1.63/1\text{k}$ on overnight-rested first-wave departures (HDFE $+1.11/1\text{k}$, $q<10^{-4}$), attributes $+1.36\text{ pp}$ more of its disrupted flights to weather, surges to $+6.35/1\text{k}$ under FAA GDPs ($+3.40/1\text{k}$, $q=0.018$, inside shared competitive hubs), and posts a $3.30/1\text{k}$ lone weather-blamer rate (2,294 flights, 58\% higher than Delta, United, and Southwest).
+    \item \textbf{Ultra-low-cost carriers lead overall excess attribution:} Allegiant ($+7.83/1\text{k}$; $9.35/1\text{k}$ lone rate), Frontier ($+4.05/1\text{k}$; $+3.06\text{ pp}$ disrupted share; $5.59/1\text{k}$ lone rate), and Spirit ($+3.08/1\text{k}$; $+4.00/1\text{k}$ first-wave; $+12.98/1\text{k}$ under FAA GDPs; $5.49/1\text{k}$ lone rate) replicate virtually identically in HDFE ($+7.80$, $+4.06$, and $+2.99/1\text{k}$). Spirit displays the sharpest direct substitution fingerprint: $+2.87/1\text{k}$ higher weather attribution alongside $-11.76/1\text{k}$ \emph{fewer} controllable Air Carrier disruptions ($q<10^{-15}$). Frontier's excess concentrates overwhelmingly in advance unassigned-tail (\texttt{Tail\_Number = NULL}) \texttt{Code B} cancellations.
+    \item \textbf{Delta, United, JetBlue, and Southwest consistently blame weather less} than matched rivals in flyable marginal and moderate weather.
+\end{itemize}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig3_safeguards_and_unmatched_nas.pdf}
-\caption{First-wave morning departure excess (A) and the 10$\times$ larger Unmatched-NAS loophole on flyable flights with zero FAA holds (B).}
+\caption{First-wave morning departure excess ruling out cross-tail crew cascades (A) and the 10$\times$ larger Unmatched-NAS loophole on flyable flights with zero FAA holds (B).}
 \label{fig:safeguards}
 \end{figure}
 
-\subsection{Compensation Policy Shift and Within-Operator Regional Natural Experiment}
-Following DOT's September 2, 2022 enforceable compensation dashboard, eight of ten carriers shifted payout-eligible 3-hour+ delays and cancellations away from Air Carrier and toward Weather (Figure~\ref{fig:policy}A), led by Spirit ($+21.1\text{ pp}$ weather / $-26.4\text{ pp}$ carrier), Frontier ($+9.1\text{ pp}$ / $-11.4\text{ pp}$; matched excess jumping from $-0.06/1\text{k}$ to $+5.83/1\text{k}$), Allegiant ($+8.2\text{ pp}$), Alaska ($+6.2\text{ pp}$), Delta ($+6.0\text{ pp}$), and American ($+4.8\text{ pp}$), while short non-payout delays (15--179 min) showed no upward weather shift ($1.08\% \to 0.89\%$). Only United ($-8.8\text{ pp}$) and Southwest ($-6.0\text{ pp}$) moved in the opposite direction.
+Expanding the outcome to \emph{Weather + Unmatched NAS} (non-controllable NAS claims with zero FAA GS/GDP; Figure~\ref{fig:safeguards}B) reveals a 10$\times$ larger channel led by Allegiant ($+36.7/1\text{k}$), Alaska ($+27.1/1\text{k}$), Frontier ($+24.1/1\text{k}$), and Spirit ($+22.9/1\text{k}$), while Delta ($-10.4/1\text{k}$), United ($-7.2/1\text{k}$), and Southwest ($-6.4/1\text{k}$) sit far below peers. Notably, Alaska combines the lowest lone extreme-weather rate in the U.S.\ ($1.38/1\text{k}$) with the second-highest unmatched-NAS excess ($+27.1/1\text{k}$).
 
-Separately, auditing identical regional operator SkyWest (\texttt{OO}) across mainline contracts (Figure~\ref{fig:policy}B) shows $20.66/1\text{k}$ clear-sky weather delays at LAX under Delta's brand (peaking at $56.6/1\text{k}$ in 2021 and $37.7/1\text{k}$ in 2022) versus $0$--$2.9/1\text{k}$ for United, American, and Alaska on identical routes, dropping 93\% immediately after Delta opened LAX Terminal 3 in mid-2022.
+\subsection{Post-September 2022 Payout Rule Shift and SkyWest-LAX Natural Experiment}
+Testing the exact \textbf{3-hour+ delay and cancellation threshold} where DOT's September 2, 2022 Customer Service Dashboard made meal vouchers and hotels legally enforceable reveals a striking threshold-specific shift (Figure~\ref{fig:policy}A):
+\begin{itemize}
+    \item On \textbf{short non-payout delays (15--179 min)}, industry-wide weather share fell after September 2, 2022 ($1.08\% \to 0.89\%$).
+    \item On \textbf{payout-eligible 3-hour+ delays and cancellations}, industry-wide Air Carrier share dropped from $69.0\%$ ($67.4\%$ in pre-COVID 2019) to $62.6\%$ (2022--2024) and $58.0\%$ (2024--2025), while \textbf{eight of ten carriers} increased their Weather share and cut Air Carrier share: Spirit ($+21.1\text{ pp}$ weather / $-26.4\text{ pp}$ carrier), Frontier ($+9.1\text{ pp}$ / $-11.4\text{ pp}$; matched excess jumping from $-0.06/1\text{k}$ to $+5.83/1\text{k}$), Allegiant ($+8.2\text{ pp}$), Alaska ($+6.2\text{ pp}$), Delta ($+6.0\text{ pp}$), American ($+4.8\text{ pp}$; matched excess tripling to $+1.47/1\text{k}$ post-October 2024), Hawaiian ($+3.0\text{ pp}$), and JetBlue ($+2.8\text{ pp}$). Only United ($-8.8\text{ pp}$ weather / $+3.7\text{ pp}$ carrier) and Southwest ($-6.0\text{ pp}$ / $+1.0\text{ pp}$) moved in the opposite direction.
+\end{itemize}
+
+Separately, auditing identical regional partner \textbf{SkyWest (\texttt{OO})} across its four mainline brands (Figure~\ref{fig:policy}B) exposes a clean within-operator natural experiment: flying identical regional jets out of LAX under clear skies, SkyWest coded $20.66/1\text{k}$ flights as weather delays under \textbf{Delta's brand} ($56.6/1\text{k}$ in 2021; $37.7/1\text{k}$ in 2022) versus $0$--$2.9/1\text{k}$ flying identical West Coast routes for United, American, and Alaska, before collapsing \textbf{93\%} immediately after Delta opened its new LAX Terminal 3 headhouse in mid-2022.
 
 \begin{figure}[t]
 \centering
@@ -92,14 +134,29 @@ Separately, auditing identical regional operator SkyWest (\texttt{OO}) across ma
 \label{fig:policy}
 \end{figure}
 
-\section{Falsification, Validation, and Limitations}
-A 500-replicate cluster-preserving date-block permutation test across 3.63M matched warm-flyable flights yields $0.007/1\text{k}$ null bias and $4.80\%$ empirical Type-I error at $\alpha=0.05$ (Figure~\ref{fig:falsification}A). On the Top-100 severe-weather storm airport-days, clear-sky outliers Frontier ($-8.6\%$, $q=0.47$) and Spirit ($+4.4\%$, $q=0.76$) show zero excess, and naive raw rankings severely misrank hub-exposed carriers like United (Figure~\ref{fig:falsification}B). Limitations include unobservable midday crew cascades outside first-wave departures, lack of direct internal dispatcher intent records, and micro-climate uncertainty on inter-island Hawaiian routes. All data, scripts, and logged decisions are reproducible via \texttt{make setup \&\& make reproduce \&\& make figures}.
+\section{Falsification, Robustness, and Limitations}
+A 500-replicate cluster-preserving date-block carrier permutation test (Young, 2019) across 3.63M matched warm-flyable flights produces $0.007/1\text{k}$ null mean bias and $4.80\%$ empirical Type-I error at $\alpha=0.05$ (Figure~\ref{fig:falsification}A; $4.96\%$ on spotless clear skies). On the Top-100 severe-weather airport-days, clear-sky outliers Frontier ($-8.6\%$, $q=0.47$) and Spirit ($+4.4\%$, $q=0.76$) show zero excess, confirming they diverge only when skies are flyable. Results hold after removing all prior-24h severe-weather airport-days and nationwide mega-storm recovery days (Hurricanes Ian/Milton, Winter Storm Elliott), across 1h/2h/3h matching blocks, 100 nm SIGMET buffers, and PPML rate-ratio models. Figure~\ref{fig:falsification}B illustrates why raw BTS weather rankings mislead by conflating hub climate with carrier attribution behavior.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig5_falsification_and_reversal.pdf}
-\caption{Cluster-preserving permutation inference (A) and naive raw weather rates vs.\ matched warm-marginal causal excess (B).}
+\caption{Cluster-preserving permutation inference across 3.63M matched warm-flyable flights (A) and naive raw weather rates vs.\ matched warm-marginal causal excess (B).}
 \label{fig:falsification}
 \end{figure}
+
+\textbf{Limitations and Policy Implications.} Federal filings do not expose internal dispatcher logs or crew IDs; accordingly, our receipts establish \emph{statistically anomalous excess weather attribution} and \emph{payout-threshold shifting} rather than direct proof of individual malicious intent. Directly operationalizing DOT OIG AV2025003, BTS should deploy automated cross-carrier meteorological checks flagging \texttt{Code B} and \texttt{NAS} claims whenever matched rivals operate cleanly with zero FAA holds, and require documented advisory citations for unassigned-tail advance weather cancellations. All code, pinned dependencies, 21 result CSVs, and figures reproduce via \texttt{make setup \&\& make reproduce \&\& make figures}.
+
+\begin{thebibliography}{9}
+\small
+\bibitem{cgm2011} Cameron, A.\ C., Gelbach, J.\ B., \& Miller, D.\ L.\ (2011). Robust inference with multiway clustering. \emph{Journal of Business \& Economic Statistics}, 29(2), 238--249.
+\bibitem{oig2024} U.S.\ Department of Transportation Office of Inspector General (2024). \emph{The Bureau of Transportation Statistics Verifies the Accuracy of Flight Delay and Cancellation Data but Can Do More To Assess Its Completeness and Consistency}. Report No.\ AV2025003.
+\bibitem{forbes2015} Forbes, S.\ J., Lederman, M., \& Tombe, T.\ (2015). Quality disclosure programs and internal organizational practices: Evidence from airline flight delays. \emph{American Economic Journal: Microeconomics}, 7(2), 1--26.
+\bibitem{forbes2019} Forbes, S.\ J., Lederman, M., \& Yuan, Z.\ (2019). Do airlines pad their schedules? \emph{Review of Industrial Organization}, 54(1), 61--82.
+\bibitem{gao2023} U.S.\ Government Accountability Office (2023). \emph{Airline Passenger Protections: Observations on Flight Delays and Cancellations, and DOT's Efforts to Address Them}. Report No.\ GAO-23-105524.
+\bibitem{mayer2003} Mayer, C., \& Sinai, T.\ (2003). Network effects, congestion externalities, and air traffic delays: Or why not all delays are evil. \emph{American Economic Review}, 93(4), 1194--1215.
+\bibitem{rupp2006} Rupp, N.\ G., \& Holmes, G.\ M.\ (2006). An investigation into the determinants of flight cancellations. \emph{Economica}, 73(292), 749--783.
+\bibitem{zenodo2026} van Arnhem, M.\ (2026). \emph{US FAA Ground Stop and Ground Delay Program (GDP) Advisory Archive (2000--2026)} (v1.0.1). Zenodo, \texttt{doi:10.5281/zenodo.25771332}.
+\bibitem{young2019} Young, A.\ (2019). Channeling Fisher: Randomization tests and the statistical insignificance of seemingly significant experimental results. \emph{Quarterly Journal of Economics}, 134(2), 557--598.
+\end{thebibliography}
 
 \end{document}

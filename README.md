@@ -5,8 +5,9 @@
 
 **SkyAlibi** is a fully reproducible causal audit of **26,354,274 U.S. domestic flights** (2019 and May 2021 – December 2025) investigating when U.S. airlines attribute flight delays and cancellations to **"Weather"** or **"NAS"** while competing carriers flying the **exact same route, 2-hour UTC window, and aircraft class** take off cleanly.
 
-- **Read the Whitepaper:** [paper/WHITEPAPER.md](paper/WHITEPAPER.md)
-- **LaTeX Manuscript:** [paper/skyalibi_paper.tex](paper/skyalibi_paper.tex)
+- **Compiled Research Paper (PDF):** [paper/skyalibi_paper.pdf](paper/skyalibi_paper.pdf)
+- **Readable Whitepaper (Markdown):** [paper/WHITEPAPER.md](paper/WHITEPAPER.md)
+- **LaTeX Source:** [paper/skyalibi_paper.tex](paper/skyalibi_paper.tex)
 - **Full Research & Methodological Decision Log:** [DECISIONS.md](DECISIONS.md)
 
 ![Matched Weather-Alibi Gradient and Direct Lone Weather Blamer Rate](paper/figures/fig2_weather_alibi_gradient.png)

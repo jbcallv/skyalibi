@@ -1,4 +1,4 @@
-.PHONY: setup reproduce figures test clean
+.PHONY: setup reproduce figures paper test clean
 
 setup:
 	uv sync --extra dev
@@ -8,6 +8,9 @@ reproduce:
 
 figures:
 	uv run python -m skyalibi.figures --config config.yaml
+
+paper:
+	tectonic paper/skyalibi_paper.tex
 
 test:
 	uv run pytest -q
